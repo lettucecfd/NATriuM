@@ -24,7 +24,7 @@ UNITY=OFF scripts/podman-build --target natrium -- -k 2>&1 | tee bin/split.log
 
 The script mounts src read-only at /work/src with shared SELinux relabeling (:ro,z). This changes labels on that subtree. Each ignored bin/dealii-9.8.0-ON or -OFF directory gets a private label (:Z) and is mounted at /build. Avoid concurrent runs sharing that directory. The repository metadata and host home are outside the mounts. NATRIUM_DIR points to /work for input files. HOME and NATRIUM_HOME point to /build/home for output. Use a fresh checkout for a clean reproduction.
 
-Builds use Release and two jobs. The container runs with keep-id, no runtime network and a 20 GiB memory limit to leave headroom on a 32 GB workstation. Peak_bytes reports cgroup memory.peak when available, including page cache and child processes. In another terminal, use podman stats for live monitoring. An OOM kill can prevent the exit trap from running. Inspect the first compiler error before interpreting cascading Make failures.
+Builds use Release with assertions retained and default to two jobs. Set JOBS to a value from 1 to 4 to override this default. See the [migration report](MIGRATION_9_8.md) for running isolated cases and comparing with the historical reference. The container runs with keep-id, no runtime network and a 20 GiB memory limit to leave headroom on a 32 GB workstation. Peak_bytes reports cgroup memory.peak when available, including page cache and child processes. In another terminal, use podman stats for live monitoring. An OOM kill can prevent the exit trap from running. Inspect the first compiler error before interpreting cascading Make failures.
 
 To archive the exact local dependency environment after the build, run the following commands. The archive can be large.
 
