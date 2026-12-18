@@ -32,7 +32,7 @@ BOOST_AUTO_TEST_CASE(VmultLimiter_apply_test) {
 
 	SemiLagrangian<2> semi(domain, 3, boost::make_shared<D2Q9>(), dt);
 	semi.setupDoFs();
-	//semi.setDeltaT(dt);
+	semi.setDeltaT(dt); // Initialize the SL sparsity pattern before assembly.
 	semi.reassemble();
 	const dealii::TrilinosWrappers::SparseMatrix& M = semi.getSystemMatrix().block(0,0);
 	dealii::TrilinosWrappers::MPI::Vector s(M.locally_owned_domain_indices());
