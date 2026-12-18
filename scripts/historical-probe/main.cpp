@@ -1,6 +1,10 @@
 // Additional observations on the historical integration cases, separate from the test suite.
 #include <iomanip>
+#if __has_include("natrium/utilities/MPIScope.h")
+#include "natrium/utilities/MPIScope.h"
+#else
 #include "natrium/utilities/MPIGuard.h"
+#endif
 #ifdef MEASURE_MASS
 #include "natrium/solver/BenchmarkCFDSolver.h"
 #include "natrium/solver/PhysicalProperties.h"
@@ -26,7 +30,11 @@ void observe(natrium::CFDSolver<dim> &solver, size_t id) {
 
 int main(int argc, char **argv) {
     using namespace IntegrationTestCases;
+#if __has_include("natrium/utilities/MPIScope.h")
+    natrium::MPIScope mpi_scope(argc, argv);
+#else
     natrium::MPIGuard::getInstance(argc, argv);
+#endif
     if (argc != 2) return 2;
     TestResult result;
     switch (std::stoi(argv[1])) {

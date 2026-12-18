@@ -1,6 +1,10 @@
 // Supplementary driver only. The original cases 12 and 13 are still run unchanged.
 #include <iomanip>
+#if __has_include("natrium/utilities/MPIScope.h")
+#include "natrium/utilities/MPIScope.h"
+#else
 #include "natrium/utilities/MPIGuard.h"
+#endif
 #include "natrium/benchmarks/AdvectionBenchmark.h"
 #include "natrium/benchmarks/PeriodicTestDomain2D.h"
 #include "natrium/advection/SemiLagrangian.h"
@@ -42,7 +46,11 @@ void measure(bool smooth, unsigned level, unsigned p) {
 }
 
 int main(int argc, char **argv) {
+#if __has_include("natrium/utilities/MPIScope.h")
+    natrium::MPIScope mpi_scope(argc, argv);
+#else
     MPIGuard::getInstance(argc, argv);
+#endif
     for (bool smooth : {true, false})
         for (unsigned level : {2, 3})
             for (unsigned p : {4, 8})

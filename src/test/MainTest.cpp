@@ -12,7 +12,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include "natrium/utilities/BasicNames.h"
-#include "natrium/utilities/MPIGuard.h"
+#include "natrium/utilities/MPIScope.h"
 
 using namespace natrium;
 
@@ -21,18 +21,10 @@ using namespace natrium;
  * that MPIInitFinalize has been called before the tests start.
  * This is done by a global fixture:
  */
-struct InitMPI {
-	InitMPI()   {
-    	std::cout << "Global fixture: MPI Init\n" << endl;
-    	MPIGuard::getInstance();
-    }
-    ~InitMPI()  {  }
-};
-
 BOOST_AUTO_TEST_SUITE(Boost_test)
 
 
-BOOST_GLOBAL_FIXTURE( InitMPI );
+BOOST_GLOBAL_FIXTURE( MPIScope );
 
 
 // Test if Boost unit test framework is running properly

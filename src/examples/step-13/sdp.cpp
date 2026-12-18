@@ -5,6 +5,7 @@
  * @author Andreas Kraemer, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
+#include "natrium/utilities/MPIScope.h"
 #include <fstream>
 #include <time.h>
 #include <stdlib.h>
@@ -28,7 +29,7 @@ using namespace natrium;
 // Main function
 int main(int argc, char** argv) {
 
-	MPIGuard::getInstance(argc, argv);
+	MPIScope mpi_scope(argc, argv);
 
 	//pout << "Starting NATriuM step-1 ..." << endl;
 

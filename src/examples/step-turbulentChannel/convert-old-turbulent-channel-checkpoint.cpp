@@ -5,6 +5,7 @@
  * @author Andreas Kraemer, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
+#include "natrium/utilities/MPIScope.h"
 #include <fstream>
 
 #include "TurbulentChannelFlow3D.h"
@@ -30,7 +31,7 @@ using namespace natrium;
 // Main function
 int main(int argc, char** argv) {
 
-	MPIGuard::getInstance(argc, argv);
+	MPIScope mpi_scope(argc, argv);
 
 	//pout << "Usage: ./turbulent-channel3D <is_restarted (false: 0, true: 1) <refinementLevel> <p> <filterID (no: 0, exp: 1, new: 2)>" << endl;
 	pout << "Starting NATriuM step-turbulent-channel..." << endl;

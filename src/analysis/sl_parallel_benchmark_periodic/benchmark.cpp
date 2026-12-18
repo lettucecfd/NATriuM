@@ -5,6 +5,7 @@
  * @author Andreas Kraemer, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
+#include "natrium/utilities/MPIScope.h"
 #include <stdlib.h>
 #include <sstream>
 
@@ -33,7 +34,7 @@ using namespace natrium;
 // Main function
 int main(int argc, char** argv) {
 
-	MPIGuard::getInstance(argc, argv);
+	MPIScope mpi_scope(argc, argv);
 
 	pout << "Usage: ./benchmark <ref_level> <order_fe>"
 			"<nof_iter=1000>  <is_unstructured=false>" << endl;

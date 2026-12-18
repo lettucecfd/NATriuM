@@ -13,7 +13,7 @@
 
 #include "natrium/utilities/BasicNames.h"
 #include "natrium/utilities/HtmlTrace.h"
-#include "natrium/utilities/MPIGuard.h"
+#include "natrium/utilities/MPIScope.h"
 
 using namespace natrium;
 
@@ -111,7 +111,7 @@ bool print_result(IntegrationTestCases::TestResult& result, std::ofstream & out,
 // Main function
 int main(int argc, char **argv) {
 
-	MPIGuard::getInstance(argc, argv);
+	MPIScope mpi_scope(argc, argv);
 
 	pout << "Start integration tests. This will take a few minutes..." << endl;
 

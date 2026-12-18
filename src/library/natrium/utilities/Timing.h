@@ -23,6 +23,7 @@ namespace natrium {
  */
 class Timing {
 private:
+	friend class MPIScope;
 	/// outstream to print not to cout but to Logfile
 	static boost::shared_ptr<std::ostringstream> m_outStream;
 	/// TimerOutput is deal.II's class for time measurements

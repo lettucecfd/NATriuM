@@ -1,9 +1,30 @@
-#include "MPIGuard.h"
+#include "MPIScope.h"
+#include "Timing.h"
 #include "Logging.h"
 
 namespace natrium {
 
 boost::shared_ptr<MPIGuard> MPIGuard::m_privateInstance = NULL;
+
+MPIScope::MPIScope() : owner(!MPIGuard::m_privateInstance) {
+	if (owner)
+		MPIGuard::getInstance();
+}
+
+MPIScope::MPIScope(int& argc, char**& argv) : owner(!MPIGuard::m_privateInstance) {
+	if (owner)
+		MPIGuard::getInstance(argc, argv);
+}
+
+MPIScope::~MPIScope() {
+	if (owner) {
+		// TimerOutput uses both MPI and its referenced stream. Finalize
+		// deal.II while its function-local vector pools are still alive.
+		Timing::m_timer.reset();
+		Timing::m_outStream.reset();
+		MPIGuard::m_privateInstance.reset();
+	}
+}
 
 /// Parallel cout and cerr
 /// Their activity is changed, when MPIGuard is initialized

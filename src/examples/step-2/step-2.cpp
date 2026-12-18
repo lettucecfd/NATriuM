@@ -5,6 +5,7 @@
  * @author Andreas Kraemer, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
+#include "natrium/utilities/MPIScope.h"
 #include <stdlib.h>
 #include <sstream>
 
@@ -25,7 +26,7 @@ using namespace natrium;
 // Main function
 int main(int argc, char** argv) {
 
-	MPIGuard::getInstance();
+	MPIScope mpi_scope;
 	CommandLineParser parser(argc, argv);
 	parser.setArgument<double>("Re", "Reynolds number 1/nu", 2000);
 	parser.setArgument<int>("ref-level",

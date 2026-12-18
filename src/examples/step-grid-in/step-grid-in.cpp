@@ -82,6 +82,7 @@
  */
 
 //! [Includes]
+#include "natrium/utilities/MPIScope.h"
 #include <stdlib.h>
 #include <sstream>
 #include <ctime>
@@ -109,7 +110,7 @@ using namespace natrium;
 //! [Main function]
 int main(int argc, char** argv) {
 
-    MPIGuard::getInstance();
+    MPIScope mpi_scope;
     CommandLineParser parser(argc, argv);
     parser.setArgument<double>("Ma", "Mach number", 0.1);
     parser.setArgument<int>("Re", "Reynolds number", 100);

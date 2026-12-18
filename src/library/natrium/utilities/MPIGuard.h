@@ -29,6 +29,7 @@ extern dealii::ConditionalOStream pout;
  */
 class MPIGuard {
 private:
+	friend class MPIScope;
 	static boost::shared_ptr<MPIGuard> m_privateInstance;
 	boost::shared_ptr<dealii::Utilities::MPI::MPI_InitFinalize> m_mpi_initialization;
 
