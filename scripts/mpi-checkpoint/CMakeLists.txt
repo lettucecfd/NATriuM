@@ -13,8 +13,9 @@ target_link_libraries(validate /library/libnatrium.a Boost::filesystem Boost::sy
 # Per-step checkpoint audit, separate from the historical MPI comparison.
 if(DEAL_II_PACKAGE_VERSION VERSION_GREATER_EQUAL 9.8)
     set(sdp /work/src/examples/step-13)
-    add_executable(checkpoint EXCLUDE_FROM_ALL checkpoint.cpp ${sdp}/SmoothDensityPropagation.cpp)
-    target_include_directories(checkpoint PRIVATE /work/src/library ${sdp})
+    set(sod /work/src/examples/step-10)
+    add_executable(checkpoint EXCLUDE_FROM_ALL checkpoint.cpp ${sdp}/SmoothDensityPropagation.cpp ${sod}/SodShockTube.cpp)
+    target_include_directories(checkpoint PRIVATE /work/src/library ${sdp} ${sod})
     deal_ii_setup_target(checkpoint)
     target_compile_options(checkpoint PRIVATE -UNDEBUG)
     target_link_libraries(checkpoint /library/libnatrium.a Boost::filesystem Boost::system Boost::program_options)

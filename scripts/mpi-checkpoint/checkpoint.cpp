@@ -7,6 +7,7 @@
 #include "natrium/solver/CompressibleCFDSolver.h"
 #include "natrium/solver/PhysicalProperties.h"
 #include "SmoothDensityPropagation.h"
+#include "SodShockTube.h"
 
 #include <cmath>
 #include <fstream>
@@ -30,11 +31,21 @@ public:
         const auto &u = s.getVelocity();
         const auto mass = PhysicalProperties<2>::mass(rho, adv);
         const auto energy = PhysicalProperties<2>::kineticEnergy(u, rho, adv);
+        double total = energy;
+        if (thermal) {
+            const auto &owned = adv->getLocallyOwnedDofs();
+            distributed_vector internal(owned, MPI_COMM_WORLD);
+            for (auto i : owned) internal(i) = rho(i) * thermal->getTemperature()(i);
+            distributed_vector ghosted(owned, adv->getLocallyRelevantDofs(), MPI_COMM_WORLD);
+            ghosted = internal;
+            total += PhysicalProperties<2>::mass(ghosted, adv) * s.getStencil()->getSpeedOfSoundSquare()
+                     / (s.getConfiguration()->getHeatCapacityRatioGamma() - 1.);
+        }
         std::ofstream out(std::to_string(s.getIteration()) + "." + std::to_string(rank));
         out.exceptions(std::ios::badbit | std::ios::failbit);
         out << std::setprecision(std::numeric_limits<double>::max_digits10);
         out << s.getIteration() << ' ' << s.getTime() << ' ' << s.getTimeStepSize()
-            << ' ' << s.getNumberOfDoFs() << ' ' << mass << ' ' << energy << '\n';
+            << ' ' << s.getNumberOfDoFs() << ' ' << mass << ' ' << energy << ' ' << total << '\n';
         for (auto i : adv->getLocallyOwnedDofs()) {
             const auto &p = s.getSupportPoints().at(i);
             out << p[0] << ' ' << p[1] << ' ' << rho(i) << ' ' << u[0](i) << ' ' << u[1](i);
@@ -59,7 +70,7 @@ void run(Solver &solver, bool restart) {
 }
 
 void simulate(const std::string &flow, const std::string &mode, const std::string &directory) {
-    const bool restart = mode == "restart";
+    const bool restart = mode == "restart" || mode == "latest" || mode == "convert";
     const bool write = mode == "write";
     if (!restart && !write && mode != "full") throw std::invalid_argument(mode);
     auto cfg = boost::make_shared<SolverConfiguration>();
@@ -73,17 +84,25 @@ void simulate(const std::string &flow, const std::string &mode, const std::strin
     cfg->setSwitchOutputOff(!write);
     cfg->setOutputCheckpointInterval(write ? 4 : 1000000000);
     cfg->setNumberOfTimeSteps(write ? 4 : 8);
-    if (restart) cfg->setRestartAtIteration(4);
+    if (restart) cfg->setRestartAtIteration(mode == "latest" ? 1 : 4);
     cfg->setStencilScaling(1.);
-    if (flow == "sdp" || flow == "sdp2") {
-        constexpr double horizontal = 0.1;
-        const double cs = std::sqrt(1.4) / std::sqrt(3.);
-        auto problem = boost::make_shared<SmoothDensityPropagation>(1e-6, 2, cs, true, 1., horizontal);
-        problem->setHorizontalVelocity(horizontal * cs);
+    if (flow == "sdp" || flow == "sdp2" || flow == "sod") {
+        boost::shared_ptr<ProblemDescription<2>> problem;
+        if (flow == "sod") {
+            cfg->setCFL(0.05);
+            problem = boost::make_shared<SodShockTube>(2, 0.002, 2, 0., 1.4);
+        } else {
+            constexpr double horizontal = 0.1;
+            const double cs = std::sqrt(1.4) / std::sqrt(3.);
+            auto sdp = boost::make_shared<SmoothDensityPropagation>(1e-6, 2, cs, true, 1., horizontal);
+            sdp->setHorizontalVelocity(horizontal * cs);
+            problem = sdp;
+        }
         cfg->setStencil(Stencil_D2Q25H);
         cfg->setEquilibriumScheme(QUARTIC_EQUILIBRIUM);
         if (flow == "sdp2") cfg->setHeatCapacityRatioGamma(2.);
-        CompressibleCFDSolver<2> solver(cfg, problem);
+        CompressibleCFDSolver<2> solver(cfg, problem, mode == "convert"
+            ? ThermalRestartMode::initialize_from_f : ThermalRestartMode::restore);
         run(solver, restart);
     } else {
         boost::shared_ptr<ProblemDescription<2>> problem;
@@ -101,12 +120,19 @@ void simulate(const std::string &flow, const std::string &mode, const std::strin
 }
 
 int main(int argc, char **argv) {
+    int result = 0;
     {
         MPIScope session(argc, argv);
         if (argc != 4) return 2;
-        simulate(argv[1], argv[2], argv[3]);
+        try {
+            simulate(argv[1], argv[2], argv[3]);
+        } catch (const CheckpointException &error) {
+            std::cerr << "REJECTED " << error.what() << std::endl;
+            result = 5;
+        }
     }
     int done = 0;
     if (MPI_Finalized(&done) != MPI_SUCCESS || !done) return 3;
     std::cout << "FINALIZED" << std::endl;
+    return result;
 }

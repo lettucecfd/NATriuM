@@ -13,7 +13,7 @@ launch() {
     done=$(grep -c '^FINALIZED$' "$name/log" || true)
     echo "$name $n $rc $done" | tee -a status.txt
 }
-for flow in tgv couette sdp sdp2; do
+for flow in tgv couette sdp sdp2 sod; do
     for n in 1 2 4; do
         launch "$flow" full "$n" "$flow-full-$n" "/results/$flow-full-$n/output"
         launch "$flow" write "$n" "$flow-write-$n" "/results/$flow-write-$n/output"
@@ -26,4 +26,31 @@ for flow in tgv couette sdp sdp2; do
             launch "$flow" restart "$from" "$flow-previous-$from" "/previous/$flow-write-$from/output"
         fi
     done
+done
+
+# Only damage disposable copies. Every rejected rank must finish MPI.
+launch sdp latest 2 latest /results/sdp-write-1/output
+mkdir -p single/checkpoint
+cp sdp2-write-1/output/checkpoint/checkpoint_4.* single/checkpoint/
+launch sdp convert 2 convert /results/single
+for fault in missing status info truncated time iteration order scaling mesh metadata gamma; do
+    dir="/results/input-$fault"
+    mkdir "$dir"
+    cp -r sdp-write-1/output/checkpoint "$dir/"
+    base="$dir/checkpoint/checkpointG_4"
+    flow=sdp
+    case "$fault" in
+        missing) mv "$base.data" "$dir/omitted" ;;
+        status) mv "$base.stat" "$dir/omitted" ;;
+        info) mv "$base.data.info" "$dir/omitted" ;;
+        truncated) truncate -s -1 "$base.data_fixed.data" ;;
+        time) sed -i '2c1.25' "$base.stat" ;;
+        iteration) sed -i '1c5' "$base.stat" ;;
+        order) sed -i '4c3' "$base.stat" ;;
+        scaling) sed -i '3c2' "$base.stat" ;;
+        mesh) printf 'X' | dd of="$base.data" bs=1 count=1 conv=notrunc status=none ;;
+        metadata) sed -i '5d' "$base.stat" ;;
+        gamma) flow=sdp2 ;;
+    esac
+    launch "$flow" restart 2 "reject-$fault" "$dir"
 done
