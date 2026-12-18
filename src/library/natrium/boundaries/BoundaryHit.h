@@ -8,6 +8,8 @@
 #ifndef LIBRARY_NATRIUM_BOUNDARIES_BOUNDARYHIT_H_
 #define LIBRARY_NATRIUM_BOUNDARIES_BOUNDARYHIT_H_
 
+#include <algorithm>
+
 namespace natrium {
 
 /**
@@ -98,7 +100,12 @@ template<size_t dim>
 struct PointComp {
 	bool operator()(const dealii::Point<dim>& lhs,
 			const dealii::Point<dim>& rhs) const {
-		return lhs.distance(rhs) < 1e-10;
+		// std::map requires strict ordering, even for coincident hits.
+		for (size_t d = 0; d < dim; ++d) {
+			if (lhs[d] != rhs[d])
+				return lhs[d] < rhs[d];
+		}
+		return false;
 	}
 };
 
@@ -126,8 +133,13 @@ public:
 	}
 
 	void addHit(const BoundaryHit<dim>& hit) {
-		iterator it;
-		it = Base::find(hit.getCurrentPoint());
+		// Keep the physical coincidence test separate from the key ordering.
+		const auto& point = hit.getCurrentPoint();
+		auto it = Base::find(point);
+		if (it == Base::end())
+			it = std::find_if(Base::begin(), Base::end(), [&](const auto& entry) {
+				return entry.first.distance(point) < 1e-10;
+			});
 		if (Base::end() == it) {
 			HitListAtPoint<dim> hl_p;
 			it =
