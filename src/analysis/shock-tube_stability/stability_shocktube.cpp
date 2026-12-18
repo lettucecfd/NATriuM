@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
 	double kappa = 80;
 	double Ma = 0.04 / (1.0 / sqrt(3));
 	double Re;
-	double u0;
+	const double u0 = 0.0; // Match the stationary initial state.
 
 
     double scaling = 1.0; //sqrt(3) * u0 / Ma;
