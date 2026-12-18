@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Execute the original assertions on the same communicator sizes as the observer.
+set -euo pipefail
+ulimit -c 0
+export OMPI_MCA_btl=self,vader OMPI_MCA_btl_vader_single_copy_mechanism=none
+suite=SemiLagrangianBoundaryHandler_test
+prefix=SemiLagrangianBoundaryHandler
+for n in 1 2 4; do
+    rc=0
+    timeout --kill-after=10s 90s mpirun --oversubscribe -np "$n" ./unit \
+        --run_test="$suite/${prefix}_DataStructures_test,${prefix}_offSupportHits_test" \
+        --report_level=short > "boundary-$n.log" 2>&1 || rc=$?
+    echo "$n $rc" | tee -a boundary-status.txt
+done

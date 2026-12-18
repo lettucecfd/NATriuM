@@ -19,7 +19,7 @@ status=0
 capture() {
     local name=$1 rc=0
     shift
-    "$@" > "$name.log" 2>&1 || rc=$?
+    timeout --kill-after=15s 300s "$@" > "$name.log" 2>&1 || rc=$?
     echo "$name $rc" | tee -a status.txt
     if ((rc)); then status=1; fi
 }

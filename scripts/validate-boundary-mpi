@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
+case ${UNITY:-ON} in
+    ON|OFF) root=bin/dealii-9.8.0-${UNITY:-ON}; image=localhost/natrium:9.8.0-noble ;;
+    historical) root=bin/historical-9.3.0; image=localhost/natrium-historical:9.3.0-focal ;;
+    *) exit 2 ;;
+esac
+out=$(mktemp -d "$PWD/bin/boundary.XXXXXXXX")
+echo "Results in $out"
+cp "$root/test/NATriuM_UnitTest_exe" "$out/unit"
+podman run --rm --memory=20g --network=none --userns=keep-id \
+    -v "$out:/results:Z" -v "$PWD/scripts/mpi-checkpoint:/probe:ro,z" \
+    -e HOME=/results -e NATRIUM_DIR=/results -e NATRIUM_HOME=/results \
+    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e DEAL_II_NUM_THREADS=1 \
+    -w /results "$image" bash /probe/boundary-tests
+awk '$2 != 0 {bad=1} END {exit bad}' "$out/boundary-status.txt"
