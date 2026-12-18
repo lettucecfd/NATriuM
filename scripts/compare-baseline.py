@@ -64,14 +64,20 @@ def snapshot(unit, isolated, probe, advection):
 def compare(run):
     old = json.loads(reference.read_text())
     status = statuses(run / "status.txt")
+    units = cases(run / "unit.log")
     regression = False
     for name, historical in old["aggregate"].items():
         current = status.get(name)
         print(f"{name} process exit {historical} -> {current}", file=sys.stderr)
-        if current not in (historical, 0):
+        if name == "unit":
+            # Boost.Test returns 201 for test failures. A signal after the
+            # report is now a regression, even with all prior passes intact.
+            expected = 201 if any(v != "passed" for v in units.values()) else 0
+            regression |= current != expected
+        elif current not in (historical, 0):
             regression = True
     for group in ("unit", "isolated", "probe"):
-        current = cases(run / "unit.log") if group == "unit" else {
+        current = units if group == "unit" else {
             k.removeprefix(group + "-"): v for k, v in status.items() if k.startswith(group + "-")}
         passed = "passed" if group == "unit" else 0
         previous = old[group]
@@ -81,7 +87,8 @@ def compare(run):
         for key in sorted(previous.keys() | current.keys()):
             if previous.get(key) != current.get(key):
                 print(group, key, previous.get(key), "->", current.get(key), file=sys.stderr)
-                regression |= key not in current or previous.get(key) == passed
+                regression |= key not in current or previous.get(key) == passed or (
+                    key not in previous and current.get(key) != passed)
 
     changed = total = 0
     writer = csv.writer(sys.stdout, lineterminator="\n")
