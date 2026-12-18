@@ -6,6 +6,7 @@
  */
 
 #include "DiamondObstacle2D.h"
+#include <stdexcept>
 
 #include "deal.II/grid/grid_generator.h"
 #include "deal.II/grid/tria_accessor.h"
@@ -58,7 +59,7 @@ double DiamondObstacle2D::InitialVelocity::value(const dealii::Point<2>& x,
     }
 	if (component == 1) {
 	return this->m_flow->m_meanInflowVelocity*sin(x[1]*1.3+0.1)*0.1;}
-
+	throw std::out_of_range("DiamondObstacle2D initial velocity component");
 }
 
 double DiamondObstacle2D::InitialDensity::value(const dealii::Point<2>& x, const unsigned int component) const {

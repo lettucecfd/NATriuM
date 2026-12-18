@@ -8,6 +8,7 @@
 #include "TurbulentChannelFlow3D.h"
 
 #include <numeric>
+#include <stdexcept>
 
 #include "deal.II/grid/grid_generator.h"
 #include "deal.II/grid/tria_accessor.h"
@@ -339,6 +340,7 @@ double TurbulentChannelFlow3D::MeanVelocityProfile::value(const dealii::Point<3>
         return 0.12*m_flow->m_uCl*sin(6*M_PI*x(1))+0.05*cos(x(0))*cos(x(1));
         //return ( Uin + m_initialIncompressibleU.value(x, component) );
     }
+    throw std::out_of_range("TurbulentChannelFlow3D mean velocity component");
 
 
     /*else // component 1, 2
