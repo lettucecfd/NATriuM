@@ -18,6 +18,7 @@
 #include "../smoothing/VmultLimiter.h"
 #include "../dataprocessors/CompressibleTurbulenceStats.h"
 #include "Checkpoint.h"
+#include "ThermalCheckpoint.h"
 
 namespace natrium {
 
@@ -35,11 +36,24 @@ private:
 	DistributionFunctions m_g;
 
 public:
-	CompressibleCFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
-			boost::shared_ptr<ProblemDescription<dim> > problemDescription) :
-			CFDSolver<dim>(configuration, problemDescription) {
+    CompressibleCFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
+                          boost::shared_ptr<ProblemDescription<dim>> problemDescription,
+                          ThermalRestartMode mode = ThermalRestartMode::restore)
+        : CompressibleCFDSolver(configuration, problemDescription, mode,
+              ThermalCheckpoint<dim>(*configuration, *problemDescription->getMesh(), mode)) {}
 
-        bool checkpointExists = applyCheckpointToG();
+private:
+    CompressibleCFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
+                          boost::shared_ptr<ProblemDescription<dim>> problemDescription,
+                          ThermalRestartMode mode, const ThermalCheckpoint<dim> &checkpoint)
+        : CFDSolver<dim>(configuration, problemDescription) {
+        const bool checkpointExists = this->m_iterationStart != 0;
+        if (checkpointExists) {
+            if (mode == ThermalRestartMode::initialize_from_f)
+                initializeThermalFromF();
+            else
+                checkpoint.restore(m_g, *this->getAdvectionOperator(), this->m_iterationStart, this->m_time);
+        }
 
             m_temperature.reinit(this->getAdvectionOperator()->getLocallyOwnedDofs(),
                                  this->getAdvectionOperator()->getLocallyRelevantDofs(),
@@ -68,7 +82,6 @@ public:
         }
         if (checkpointExists)
         {
-            this->calculateDensitiesAndVelocities();
             distributed_vector writeable_T;
             CFDSolverUtilities::getWriteableDensity(writeable_T, m_temperature,
                                                     this->m_advectionOperator->getLocallyOwnedDofs());
@@ -82,7 +95,7 @@ public:
                 for (size_t i = 0; i < this->m_stencil->getQ(); i++) {
                     double sum = 0.0;
                     for (size_t a = 0; a < dim; a++) {
-                        sum += (this->getStencil()->getDirection(i)[a] - this->m_velocity.at(a)(i)) * (this->getStencil()->getDirection(i)[a] - this->m_velocity.at(a)(i));
+                        sum += (this->getStencil()->getDirection(i)[a] - this->m_velocity.at(a)(*it)) * (this->getStencil()->getDirection(i)[a] - this->m_velocity.at(a)(*it));
                     }
                     temperature += sum * this->m_f.at(i)(*it) / this->getStencil()->getSpeedOfSoundSquare() +
                             m_g.at(i)(*it);
@@ -101,32 +114,8 @@ public:
 
 	}
 
-	    bool applyCheckpointToG() {
-        boost::filesystem::path out_dir(this->m_configuration->getOutputDirectory());
-        boost::filesystem::path log_file = out_dir / "natrium.log";
-        boost::filesystem::path checkpoint_dir = out_dir / "checkpoint";
-
-        // Restart from checkpoint?
-        boost::shared_ptr<Checkpoint<dim> > checkpoint;
-        CheckpointStatus checkpoint_status;
-        size_t restart_i = this->m_configuration->getRestartAtIteration();
-        if (0 != restart_i) {
-            checkpoint = boost::make_shared<Checkpoint<dim> >(restart_i,
-                    checkpoint_dir, true);
-            if (not checkpoint->exists()) {
-                std::stringstream msg;
-                msg << "You want to restart from iteration " << restart_i
-                    << ", but I could not find the required checkpoint files "
-                    << checkpoint->getStatusFile().string() << " and "
-                    << checkpoint->getDataFile().string() << ".";
-                natrium_errorexit(msg.str().c_str());
-            } else {
-                LOG(BASIC) << "Restart at iteration (also for g)" << restart_i << endl;
-            }
-        }
-
-        if (checkpoint) {
-
+    // Explicit legacy initialization from a single distribution, never a fallback.
+    void initializeThermalFromF() {
             m_g.reinit(this->m_stencil->getQ(),
                        this->getAdvectionOperator()->getLocallyOwnedDofs(),
                        this->getAdvectionOperator()->getLocallyRelevantDofs(),
@@ -167,17 +156,10 @@ public:
                 }
             }
 
-           // checkpoint->load(m_g, *(this->m_problemDescription), *(this->m_advectionOperator),
-            //                 checkpoint_status);
-
-        }
         m_g.updateGhosted();
-        return 0 != restart_i;
+    }
 
-
-
-	}
-
+public:
     void stream() {
 
         // start timer
@@ -566,6 +548,7 @@ void compressibleFilter() {
             checkpoint_status.time = this->m_time;
             checkpoint_status.feOrder =
                     this->m_configuration->getSedgOrderOfFiniteElement();
+            checkpoint_status.thermalMetadata = ThermalCheckpoint<dim>::metadata(*this->m_configuration);
             checkpoint.write(*(this->m_problemDescription->getMesh()), this->m_f,
                               *(this->m_advectionOperator->getDoFHandler()), checkpoint_status);
             checkpointG.write(*(this->m_problemDescription->getMesh()), m_g,

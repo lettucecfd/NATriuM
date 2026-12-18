@@ -30,6 +30,8 @@ struct CheckpointStatus {
 	size_t iterationNumber;
 	double stencilScaling;
 	size_t feOrder;
+	// Optional final line shared by both halves of a compressible checkpoint.
+	std::string thermalMetadata;
 };
 
 /**
@@ -66,7 +68,7 @@ private:
 	boost::filesystem::path m_dataFile;
 
 	bool m_isG;
-    static int m_numberOfRefinements;
+
 
 public:
 

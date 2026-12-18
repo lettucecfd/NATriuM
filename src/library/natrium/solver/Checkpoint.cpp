@@ -8,12 +8,13 @@
 #include "Checkpoint.h"
 
 #include "math.h"
+#include <charconv>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 
 #include "boost/filesystem.hpp"
-#include "boost/algorithm/string/replace.hpp"
+#include <algorithm>
 
 #include "deal.II/fe/fe_dgq.h"
 #include "deal.II/dofs/dof_handler.h"
@@ -33,27 +34,18 @@ Checkpoint<dim>::Checkpoint(size_t iteration,
 	size_t it = iteration;
 
 	if (iteration == 1) {
-		// find most recent checkpoint automatically
-		for (auto& entry : boost::make_iterator_range(
-				boost::filesystem::directory_iterator(checkpoint_dir), { })) {
-			std::string this_filename = entry.path().filename().string();
-			if (boost::filesystem::extension(this_filename)
-					!= ".stat") {
+		// Thermal and primary status files share a directory.
+		const std::string prefix = isG ? "checkpointG_" : "checkpoint_";
+		for (const auto& entry : boost::filesystem::directory_iterator(checkpoint_dir)) {
+			const auto path = entry.path();
+			const auto stem = path.stem().string();
+			if (path.extension() != ".stat" || stem.compare(0, prefix.size(), prefix) != 0)
 				continue;
-			}
-			if (!isG){
-			boost::replace_all(this_filename, "checkpoint_", "");
-			boost::replace_all(this_filename, ".stat", "");
-            }
-			if (isG)
-            {
-            boost::replace_all(this_filename, "checkpointG_", "");
-            boost::replace_all(this_filename, ".stat", "");
-            }
-			size_t i = std::stoi(this_filename);
-			if (i > it){
-				it = i;
-			}
+			size_t candidate = 0;
+			const auto end = stem.data() + stem.size();
+			const auto result = std::from_chars(stem.data() + prefix.size(), end, candidate);
+			if (result.ec == std::errc() && result.ptr == end)
+				it = std::max(it, candidate);
 		}
 	}
 	LOG(BASIC) << "Reading checkpoint " << it << " auomatically." <<  endl;
@@ -89,6 +81,8 @@ void Checkpoint<dim>::write(const Mesh<dim>& mesh, DistributionFunctions& f,
 		// stencil scaling
 		outfile << status.stencilScaling << endl;
 		outfile << status.feOrder << endl;
+		if (!status.thermalMetadata.empty())
+			outfile << status.thermalMetadata << endl;
 		outfile.close();
 	} /*if rank 0*/
 
@@ -112,14 +106,13 @@ void Checkpoint<dim>::write(const Mesh<dim>& mesh, DistributionFunctions& f,
 	}
 } /* save */
 
-template<size_t dim>
-int Checkpoint<dim>::m_numberOfRefinements = 0;
 
 template<size_t dim>
 void Checkpoint<dim>::load(DistributionFunctions& f,
 		ProblemDescription<dim>& problem, AdvectionOperator<dim>& advection,
 		CheckpointStatus& status) {
-    LOG(DETAILED) << "Check1" << endl;
+	if (m_isG)
+		throw CheckpointException("Use the paired thermal reader to avoid replacing the live mesh.");
 
 	dealii::DoFHandler<dim>& dof_handler = *advection.getDoFHandler();
 	boost::shared_ptr<Stencil> new_stencil = advection.getStencil();
@@ -174,7 +167,7 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
 		// copy triangulation
 		// create future mesh just to get difference in refinement level
         LOG(DETAILED) << "Check4" << endl;
-        if(!m_isG) {
+        {
             Mesh<dim> future_mesh(MPI_COMM_WORLD);
             // copy mesh
             future_mesh.copy_triangulation(mesh);
@@ -193,14 +186,9 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
         }
         mesh.load(m_dataFile.c_str());
 
-            if(!m_isG) {
-        m_numberOfRefinements = nlevels_new - mesh.n_global_levels();
+		const int refinements = static_cast<int>(nlevels_new) - static_cast<int>(mesh.n_global_levels());
 
-        }
-
-
-
-        // on calling load(), the old mesh has been refined, as before saving
+		// on calling load(), the old mesh has been refined, as before saving
 
 		// setup dofs on old mesh
 		dealii::parallel::distributed::SolutionTransfer<dim, distributed_vector> sol_trans(
@@ -223,40 +211,28 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
 		tmp_f.updateGhosted();
 
 
-		if(!m_isG) {
-            LOG(DETAILED) << "Interpolate to refined grid" << endl;
-            LOG(DETAILED) << "... from refinement level "
-                          << mesh.n_global_levels() - 1 << " to " << mesh.n_global_levels() - 1 + m_numberOfRefinements
-                          << endl;
-        } else {
-            LOG(DETAILED) << "Interpolate to refined grid for g, number of refinements: " << mesh.n_global_levels() - 1 + m_numberOfRefinements << endl;
-
-        }
-
-
 		// assumption: future_mesh is a globally refined version of mesh
-		if (m_numberOfRefinements < 0) {
+		if (refinements < 0) {
 			throw CheckpointException(
 					"Restarting from coarser grid is not implemented, yet.");
 		}
-		if (m_numberOfRefinements == 0) {
+		if (refinements == 0) {
             LOG(DETAILED) << "No interpolation needed..." << endl;
-			if(!m_isG)
-                advection.setupDoFs();
+			advection.setupDoFs();
 			f.reinit(new_stencil->getQ(), dof_handler.locally_owned_dofs(),
 					locally_relevant_dofs,
 					MPI_COMM_WORLD, advection.isDG());
 			f = std::move(tmp_f);
 		}
 
-        if (m_numberOfRefinements > 0 && !m_isG) {
+        if (refinements > 0) {
             //while (mesh.n_global_levels() < nlevels_new) {
-            for (int i =0; i<m_numberOfRefinements;i++){
+            for (int i =0; i<refinements;i++){
                 cout << "Refinement number " << i << endl;
                 // do one refinemenent step
                 dealii::parallel::distributed::SolutionTransfer<dim,
                         distributed_vector> soltrans_refine(dof_handler);
-                if (!m_isG) {
+                {
                     mesh.set_all_refine_flags();
                     mesh.prepare_coarsening_and_refinement();
                 }// prepare all in
@@ -267,7 +243,7 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
                     all_in.push_back(ptr);
                 }
                 soltrans_refine.prepare_for_coarsening_and_refinement(all_in);
-                if (!m_isG) {
+                {
                     mesh.execute_coarsening_and_refinement();
                     advection.setupDoFs();
                 }
@@ -301,8 +277,7 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
 
 
 		// transform mesh
-        if(!m_isG)
-		    problem.transform(mesh);
+		problem.transform(mesh);
 
 		// clear old dof handler to enable deletion of automatic variable old_fe
 		//old_dof_handler.clear();
