@@ -8,7 +8,9 @@
 #include "Checkpoint.h"
 
 #include "math.h"
+#include <iomanip>
 #include <iostream>
+#include <limits>
 
 #include "boost/filesystem.hpp"
 #include "boost/algorithm/string/replace.hpp"
@@ -81,7 +83,9 @@ void Checkpoint<dim>::write(const Mesh<dim>& mesh, DistributionFunctions& f,
 		std::ofstream outfile(m_statusFile.string());
 		outfile << status.iterationNumber << endl;
 		// time
-		outfile << status.time << endl;
+		const auto precision = outfile.precision();
+		outfile << std::setprecision(std::numeric_limits<double>::max_digits10)
+		        << status.time << std::setprecision(precision) << endl;
 		// stencil scaling
 		outfile << status.stencilScaling << endl;
 		outfile << status.feOrder << endl;
