@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Run after podman-build. Always attempt the remaining cases after a test failure.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
+case ${UNITY:-ON} in ON|OFF) ;; *) exit 2 ;; esac
+build="$PWD/bin/dealii-9.8.0-${UNITY:-ON}"
+test -x "$build/test/NATriuM_Test"
+test -x "$build/test/NATriuM_UnitTest_exe"
+out=$(mktemp -d "$build/validation.XXXXXXXX")
+echo "Results in $out"
+podman run -i --rm --memory=20g --network=none --userns=keep-id \
+    -v "$PWD/src:/work/src:ro,z" -v "$build:/build:Z" \
+    -v "$PWD/scripts/historical-probe:/probe:ro,z" \
+    -e HOME=/build/home -e NATRIUM_DIR=/work -e NATRIUM_HOME=/build/home \
+    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e DEAL_II_NUM_THREADS=1 \
+    -w "/build/${out##*/}" localhost/natrium:9.8.0-noble bash -es <<'INNER'
+status=0
+capture() {
+    local name=$1 rc=0
+    shift
+    "$@" > "$name.log" 2>&1 || rc=$?
+    echo "$name $rc" | tee -a status.txt
+    if ((rc)); then status=1; fi
+}
+capture unit /build/test/NATriuM_UnitTest_exe --log_level=test_suite --report_level=detailed
+capture integration /build/test/NATriuM_Test
+grep -q 'Test module .* has passed' unit.log || status=1
+grep -q 'All tests passed. No errors detected.' integration.log || status=1
+test -s natrium.html || status=1
+cmake -S /probe -B /build/probe-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /build/probe-build --parallel 2
+for id in {15..1}; do capture isolated-$id /build/probe-build/isolated "$id"; done
+for id in 3 8 9 11 12 13 15; do capture probe-$id /build/probe-build/probe "$id"; done
+capture advection /build/probe-build/advection
+cat /sys/fs/cgroup/memory.peak
+exit "$status"
+INNER
