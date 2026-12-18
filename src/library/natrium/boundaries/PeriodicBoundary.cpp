@@ -138,8 +138,8 @@ template<size_t dim> void PeriodicBoundary<dim>::checkCellMap() {
 						or (boundary_id_2 == m_boundaryIndicator2));
 		assert(not it->second.cell[0]->is_artificial());
 		assert(not it->second.cell[1]->is_artificial());
-		assert(it->second.cell[0]->active());
-		assert(it->second.cell[1]->active());
+		assert(it->second.cell[0]->is_active());
+		assert(it->second.cell[1]->is_active());
 		assert(
 				(it->first == it->second.cell[0])
 						or (it->first == it->second.cell[1]));
@@ -189,7 +189,7 @@ dealii::Point<dim> PeriodicBoundary<dim>::coordinatesAcrossPeriodicBoundary(
 
 	// get face ids and cell iterators
 	FacePair<dim> face_pair = m_cells.at(cell);
-	std::bitset<3> orientation = face_pair.orientation;
+	const auto orientation = DealIIExtensions::periodic_flags<dim>(face_pair.orientation);
 
 	// determine how cell[0]->face[0]->vertex(i) is transformed into cell[1]->face[1]->vertex(j)
 

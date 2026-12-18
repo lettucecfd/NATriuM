@@ -8,7 +8,9 @@
 #ifndef DEALIIEXTENSIONS_H_
 #define DEALIIEXTENSIONS_H_
 
+#include <array>
 #include <vector>
+#include <deal.II/grid/tria_orientation.h>
 #include <set>
 #include <map>
 
@@ -55,6 +57,16 @@ class BoundaryCollection;
  */
 namespace DealIIExtensions {
 
+// NATriuM uses the legacy (orientation, flip, rotation) ordering.
+// A reversed line was represented by flip in 2D.
+template<int dim>
+std::array<bool, 3> periodic_flags(dealii::types::geometric_orientation value) {
+	if constexpr (dim == 2)
+		return {true, value == dealii::numbers::reverse_line_orientation, false};
+	const auto [orientation, rotation, flip] = dealii::internal::split_face_orientation(value);
+	return {orientation, flip, rotation};
+}
+
 //DEAL_II_NAMESPACE_OPEN
 
 using namespace dealii;
@@ -96,7 +108,7 @@ make_sparser_flux_sparsity_pattern(const DH &dof, SparsityPattern &sparsity,
  */
 template<typename DH>
 void make_periodicity_map_dg(const typename DH::cell_iterator &cell_1,
-		const typename identity<typename DH::cell_iterator>::type &cell_2,
+		const typename DH::cell_iterator &cell_2,
 		size_t face_nr_1, size_t face_nr_2,
 		PeriodicCellMap<DH::dimension>& cell_map, const bool face_orientation,
 		const bool face_flip, const bool face_rotation);

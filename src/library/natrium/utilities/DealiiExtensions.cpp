@@ -172,7 +172,7 @@ void make_sparser_flux_sparsity_pattern(const DH &dof,
 
 				if (neighbor->has_children()) {
 					for (unsigned int sub_nr = 0;
-							sub_nr != this_face->number_of_children();
+							sub_nr != this_face->n_children();
 							++sub_nr) {
 						const typename DH::cell_iterator sub_neighbor =
 								cell->neighbor_child_on_subface(face, sub_nr);
@@ -335,7 +335,7 @@ void make_sparser_flux_sparsity_pattern(const DH &dof,
 					// is not locally owned - otherwise, we touch each
 					// face twice and hence put the indices the other way
 					// around
-					if (!(neighbor->active())
+					if (!(neighbor->is_active())
 							|| (neighbor->subdomain_id() != cell->subdomain_id())) {
 						if (!pairwise_coupling_valid) {
 							constraints.add_entries_local_to_global(
@@ -383,7 +383,7 @@ void make_sparser_flux_sparsity_pattern(const DH &dof,
 
 template<typename DH>
 void make_periodicity_map_dg(const typename DH::cell_iterator &cell_1,
-		const typename identity<typename DH::cell_iterator>::type &cell_2,
+		const typename DH::cell_iterator &cell_2,
 		size_t face_nr_1, size_t face_nr_2,
 		PeriodicCellMap<DH::dimension>& cell_map, const bool face_orientation,
 		const bool face_flip, const bool face_rotation) {
@@ -534,9 +534,12 @@ void make_periodicity_map_dg(const typename DH::cell_iterator &cell_1,
 		face_pair.cell[1] = cell_2;
 		face_pair.face_idx[0] = face_nr_1;
 		face_pair.face_idx[1] = face_nr_2;
-		face_pair.orientation[0] = face_orientation;
-		face_pair.orientation[1] = face_flip;
-		face_pair.orientation[2] = face_rotation;
+		if constexpr (dim == 2)
+			face_pair.orientation = face_flip ? dealii::numbers::reverse_line_orientation
+			                                  : dealii::numbers::default_geometric_orientation;
+		else
+			face_pair.orientation = dealii::internal::combined_face_orientation(
+					face_orientation, face_rotation, face_flip);
 		cell_map.insert(
 				std::pair<
 						dealii::TriaIterator<dealii::CellAccessor<dim, spacedim> >,
@@ -584,9 +587,9 @@ void make_periodicity_map_dg(
 
 		// ... and apply the low level function to
 		// every matching pair:
+		const auto flags = periodic_flags<DH::dimension>(it->orientation);
 		make_periodicity_map_dg<DH>(cell_1, cell_2, face_id_1, face_id_2,
-				cell_map, it->orientation[0], it->orientation[1],
-				it->orientation[2]);
+				cell_map, flags[0], flags[1], flags[2]);
 	}
 }
 
@@ -724,14 +727,14 @@ make_sparser_flux_sparsity_pattern<DoFHandler<3>, SP>(const DoFHandler<3> &dof,
 template
 void make_periodicity_map_dg<DoFHandler<2> >(
 		const typename DoFHandler<2>::cell_iterator &cell_1,
-		const identity<typename DoFHandler<2>::cell_iterator>::type &cell_2,
+		const DoFHandler<2>::cell_iterator &cell_2,
 		size_t face_nr_1, size_t face_nr_2, PeriodicCellMap<2>& cell_map,
 		const bool face_orientation, const bool face_flip,
 		const bool face_rotation);
 template
 void make_periodicity_map_dg<DoFHandler<3> >(
 		const typename DoFHandler<3>::cell_iterator &cell_1,
-		const identity<typename DoFHandler<3>::cell_iterator>::type &cell_2,
+		const DoFHandler<3>::cell_iterator &cell_2,
 		size_t face_nr_1, size_t face_nr_2, PeriodicCellMap<3>& cell_map,
 		const bool face_orientation, const bool face_flip,
 		const bool face_rotation);
