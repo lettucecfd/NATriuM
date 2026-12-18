@@ -32,6 +32,8 @@ DEAL_II_INITIALIZE_CACHED_VARIABLES()
 #
 project( NATriuM )
 enable_testing()
+# Match historical Release builds, which retain NATriuM assertions.
+add_compile_options("$<$<CXX_COMPILER_ID:GNU,Clang>:-UNDEBUG>")
    
 # 
 # include boost
