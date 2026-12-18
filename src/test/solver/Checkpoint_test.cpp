@@ -26,6 +26,74 @@ using namespace natrium;
 
 BOOST_AUTO_TEST_SUITE(Checkpoint_test)
 
+BOOST_AUTO_TEST_CASE(Checkpoint_PostCollisionRestart) {
+	// Exercise a step-one restart with a time that needs more than six digits.
+	const auto path = dealii::Utilities::MPI::broadcast(MPI_COMM_WORLD,
+			(boost::filesystem::temp_directory_path() /
+			 boost::filesystem::unique_path("natrium-restart-%%%%-%%%%")).string(), 0);
+	auto configuration = [&]() {
+		auto cfg = boost::make_shared<SolverConfiguration>();
+		cfg->setUserInteraction(false);
+		cfg->setSwitchOutputOff(true);
+		cfg->setOutputDirectory(path);
+		cfg->setAdvectionScheme(SEMI_LAGRANGIAN);
+		cfg->setCollisionScheme(BGK_STANDARD);
+		cfg->setSedgOrderOfFiniteElement(2);
+		cfg->setStencilScaling(std::sqrt(3.) / 0.05);
+		cfg->setCFL(0.4);
+		cfg->setNumberOfTimeSteps(3);
+		return cfg;
+	};
+	auto problem = []() { return boost::make_shared<TaylorGreenVortex2D>(1., 3, 20.); };
+	CFDSolver<2> full(configuration(), problem());
+	full.run();
+
+	auto writer = configuration();
+	writer->setSwitchOutputOff(false);
+	writer->setOutputCheckpointInterval(1);
+	writer->setNumberOfTimeSteps(1);
+	CFDSolver<2> saved(writer, problem());
+	saved.run();
+	auto reader = configuration();
+	reader->setRestartAtIteration(1);
+	CFDSolver<2> resumed(reader, problem());
+	BOOST_CHECK_EQUAL(resumed.getTime(), saved.getTime());
+	BOOST_CHECK_EQUAL(resumed.getIteration(), 1u);
+
+	const auto &owned = resumed.getAdvectionOperator()->getLocallyOwnedDofs();
+	bool loaded = true, moments = true;
+	for (auto i : owned) {
+		double rho = 0, momentum[2] = {};
+		for (size_t q = 0; q < saved.getF().getQ(); ++q) {
+			const double f = saved.getF().at(q)(i);
+			loaded &= resumed.getF().at(q)(i) == f;
+			rho += f;
+			for (size_t d = 0; d < 2; ++d)
+				momentum[d] += saved.getStencil()->getDirection(q)(d) * f;
+		}
+		moments &= resumed.getDensity()(i) == rho;
+		for (size_t d = 0; d < 2; ++d)
+			moments &= resumed.getVelocity()[d](i) == momentum[d] * (1. / rho);
+	}
+	BOOST_CHECK(loaded);
+	BOOST_CHECK(moments);
+	resumed.run();
+	BOOST_CHECK_EQUAL(resumed.getTime(), full.getTime());
+	BOOST_CHECK_EQUAL(resumed.getIteration(), full.getIteration());
+	bool continued = true;
+	for (auto i : owned) {
+		for (size_t q = 0; q < full.getF().getQ(); ++q)
+			continued &= resumed.getF().at(q)(i) == full.getF().at(q)(i);
+		continued &= resumed.getDensity()(i) == full.getDensity()(i);
+		for (size_t d = 0; d < 2; ++d)
+			continued &= resumed.getVelocity()[d](i) == full.getVelocity()[d](i);
+	}
+	BOOST_CHECK(continued);
+	MPI_sync();
+	if (is_MPI_rank_0())
+		boost::filesystem::remove_all(path);
+}
+
 BOOST_AUTO_TEST_CASE(Checkpoint_Create_test) {
 	pout << "Checkpoint_Create_test..." << endl;
 
