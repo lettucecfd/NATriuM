@@ -1,5 +1,10 @@
 # MPI and checkpoint validation
 
+**Current status.** [Mission 3b.1](#mission-3b1-checkpoint-correctness) supersedes
+the native restart findings below. The earlier tables and reproduction
+instructions describe the original Mission 3b measurements. Use the
+Mission 3b.1 runner for per-step restart checks.
+
 Mission 3b uses d279e376 as the reference. The experiments use an external
 driver linked against each solver archive. The driver does not replace
 production streaming, collision, boundary or checkpoint code. The only
@@ -284,3 +289,218 @@ runs printed one step with density errors 0.000247038 and 0.00138532 at
 display precision. This is a liveness check only. No claim is made for
 compressible checkpoint accuracy, other MPI transports, multi-node
 scaling, longer trajectories, mesh adaptation or changed polynomial order.
+
+## Mission 3b.1 checkpoint correctness
+
+Reference 91bac030. Solver fixes through 8cc057ea. The reference and
+updated runs use the same deal.II 9.8 image, MPI transport, release
+configuration, assertion settings and thread counts described above.
+
+### Changes and compatibility
+
+* The shared constructor path now divides the accumulated momentum by
+  density at each locally owned DoF, then updates ghosted values. This
+  also covers the compressible solver's second reconstruction.
+* Both run methods perform their initial collision only on a fresh start.
+  A saved step already contains post-collision populations. The compressible
+  path also preserves loaded populations at step one instead of running
+  fresh-start initialization. Normal streaming, filtering, collision
+  and data processor order within the loop are unchanged.
+* The existing four-line status file writes time with double max_digits10
+  (17 significant digits), then restores the previous precision. File
+  names, line order, other fields, mesh, population payloads and readers
+  are unchanged. Both f and g writers use this path. This preserves the
+  binary double on a decimal round trip. It cannot recover digits lost
+  in an older file.
+
+### Trajectory experiment
+
+The external observer records the loaded state **before** calling run,
+then uses a read-only data processor after each normal collision. It
+compares owned fields at exact physical coordinates and checks every
+rank's metadata, point coverage, finite values, iteration, time step,
+time, mass, energy and MPI finalization. The two D2Q9 configurations
+above were retained. Smooth density propagation (SDP) uses the step-13
+problem on a periodic unit square, refinement 2, order 2, D2Q25H, quartic
+equilibrium, BGK, scaling 1, CFL 0.4, viscosity 1e-6 and horizontal
+speed 0.1 sqrt(1.4/3). The primary run uses the default heat capacity
+ratio 1.4. A separate control varies only that ratio to 2, making
+2 Cv - dim zero. This removes the independent thermal population in
+this configuration. It does not validate general thermal restarts.
+
+Each case uses three uninterrupted runs through step 8, three independent
+writers through step 4, and all nine 1/2/4 writer-reader combinations.
+The [384 comparisons](CHECKPOINT_3B1_DELTAS.csv) include these checks
+and twelve older 9.8 checkpoint reads in unity mode. Scalar differences are signed
+(observed minus reference). Field differences are maximum absolute
+values, with Euclidean velocity norm. Thermal columns are zero for
+D2Q9 where no thermal field exists.
+
+| CSV comparison | Reference for each row |
+| --- | --- |
+| reference | Uninterrupted run at 91bac030 with the same rank count |
+| write | Uninterrupted run through the same step, output disabled |
+| load | Step-4 writer before serialization versus reader before run |
+| resume | Uninterrupted run on the reader's rank count at steps 5–8 |
+| previous | Earlier 9.8 files compared with the current writer at 4 and uninterrupted runs at 5–8 |
+
+All 96 uninterrupted step comparisons with 91bac030 and 48 independent
+writer comparisons were exactly equal. All 36 new loads preserved every
+f population exactly. Every new timestamp, time step and iteration counter
+matched. The 60 reference launches and 138 updated launches (66 separate,
+72 unity, including older reads) exited successfully. All 322 updated
+rank processes reported finalization. All 826 comparable per-rank
+snapshot files matched byte for byte between the builds. Successful process exit does not imply matching thermal data.
+
+Maximum absolute step-4 differences across all nine loads follow.
+Density and velocity are reconstructed from post-collision populations.
+The writer's stored macros were evaluated during collision. Rounding
+in moment recovery and the order of summation can affect these values
+even with identical populations.
+
+| Case | Density | Velocity | Mass | Energy | g | Temperature |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Taylor–Green | 4.44e-16 | 1.45e-15 | 9.24e-14 | 2.31e-14 | n/a | n/a |
+| Couette | 4.44e-16 | 6.97e-17 | 1.33e-15 | 1.69e-20 | n/a | n/a |
+| SDP 1.4 | 1.33e-15 | 1.67e-16 | 6.66e-16 | 3.04e-18 | 4.97e-3 | 2.16e-3 |
+| SDP 2 | 1.11e-15 | 2.16e-16 | 6.66e-16 | 4.34e-18 | 0 | 8.39e-5 |
+
+At steps 5–8, all measured values matched exactly for all same-rank
+Taylor–Green, Couette and SDP 2 restarts. The following maxima are over
+the six **changed-rank** combinations and all four continued steps.
+
+| Case | Density | Velocity | f | Mass | Energy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Taylor–Green | 6.66e-16 | 3.79e-15 | 2.78e-16 | 7.11e-15 | 5.33e-15 |
+| Couette | 1.44e-15 | 3.52e-16 | 6.66e-16 | 2.22e-16 | 4.41e-20 |
+| SDP 1.4 | 7.06e-5 | 2.67e-4 | 1.16e-3 | 1.72e-6 | 5.05e-8 |
+| SDP 2 | 2.22e-15 | 4.95e-16 | 2.22e-15 | 2.22e-16 | 3.47e-18 |
+
+Changing ranks changes the arithmetic history of the first four steps.
+The small differences for the three reproducible cases are consistent
+with partition-dependent local arithmetic and reductions. Pointwise
+differences cannot be explained solely by the final global reduction.
+No new tolerance was used. SDP 1.4 differs even at identical ranks.
+
+The six original Mission 3b Taylor–Green and Couette checkpoints loaded
+on their original ranks. The old stored time was recovered exactly.
+All measured continued fields, mass and energy matched at steps 5–8.
+Time retained offsets up to 8.492e-10 and 2.189e-8 respectively.
+The unity run also read all twelve filesets generated with the 91bac030
+archive, including the two compressible configurations. Every f field
+was exact. The default thermal case again lost g information. The SDP
+time offset was the same as for Couette. Time-dependent boundary data
+or stopping criteria may be sensitive to these unrecoverable offsets.
+
+### Findings for separate issues
+
+1. **Thermal population recovery.** The default compressible run writes
+   both checkpoint and checkpointG. In `CompressibleCFDSolver::applyCheckpointToG`
+   the presence of the second file is checked, but its load call is
+   commented out. The code constructs g from f. The largest g difference
+   at load is 0.00496690411077827, already present in the reference.
+   Every same-rank default SDP continuation diverged. Over steps 5–8
+   the same-rank peak velocity difference was 2.67e-4 and the population
+   differences reached 1.16e-3 for f and 4.96e-3 for g. In a separate
+   diagnostic executable only, the observer copied the writer's 25
+   thermal populations at each matching coordinate into the reader via
+   getG(), updated ghosts and entered run normally. It left the loaded
+   temperature untouched. All steps 5–8 then matched exactly on 1, 2 and
+   4 ranks for same-rank restarts. This isolates the cause without
+   changing production thermal reconstruction.
+2. **Loaded temperature.** Even the zero-g control has an initial temperature
+   discrepancy. The compressible constructor's temperature loop indexes
+   velocity by stencil direction instead of the current DoF. This can
+   also select a nonlocal index. Review temperature reconstruction and
+   distributed access independently. The velocity field itself is
+   recovered using the correct owned DoFs.
+3. **Automatic selection.** Source inspection shows iteration 1 requests
+   a scan of all status files. The prefix removal is specific to either f
+   or g while the directory may contain both. A nonnumeric stem can reach
+   stoi. The step-one regression covers the single-distribution path.
+   The compressible experiments use explicit step 4.
+
+No thermal loading, checkpoint discovery, scaling conversion or unrelated
+historical defects were addressed. These tests do not establish restart
+equivalence for forced, adaptive or multistep methods, mesh changes,
+different stencils or multiple nodes.
+
+### Reproduce the checkpoint checks
+
+Use the cached 9.8 image and the build environment above. The new
+Boost.Test case `Checkpoint_test/Checkpoint_PostCollisionRestart`
+checks a real step-one save and load, time, iteration, populations,
+independently accumulated density and momentum, and continuation to step
+3. The external runner tests all rank combinations. It returns nonzero
+for the unresolved default SDP population and trajectory failures.
+The CSV reports numerical differences directly. No tolerance is applied
+to decide whether a cross-rank deviation is significant.
+
+```bash
+export OFFLINE=1 JOBS=2 UNITY=OFF
+scripts/podman-build
+scripts/validate-checkpoints > bin/checkpoints.log 2>&1
+run=$(sed -n 's/^Results in //p' bin/checkpoints.log)
+cat "$run/status.txt"
+cat "$run/differences.csv"
+```
+
+For an independent reference, use a temporary detached checkout of
+91bac030 with a copy of the current test harness. Only the harness
+files are overlaid. The main and historical worktrees remain unchanged.
+
+```bash
+ref=$(mktemp -d "$PWD/bin/checkpoint-reference.XXXXXXXX")
+git worktree add --detach "$ref" 91bac030
+cp scripts/validate-checkpoints "$ref/scripts/"
+cp scripts/mpi-checkpoint/{CMakeLists.txt,checkpoint.cpp,checkpoint-run,checkpoints.py} \
+    "$ref/scripts/mpi-checkpoint/"
+(cd "$ref" && OFFLINE=1 UNITY=ON JOBS=2 scripts/podman-build --target natrium)
+(cd "$ref" && UNITY=ON scripts/validate-checkpoints > bin/reference.log 2>&1)
+before=$(sed -n 's/^Results in //p' "$ref/bin/reference.log")
+UNITY=ON OFFLINE=1 JOBS=2 scripts/podman-build
+UNITY=ON scripts/validate-checkpoints "$before" > bin/checkpoints-unity.log 2>&1
+after=$(sed -n 's/^Results in //p' bin/checkpoints-unity.log)
+python3 scripts/mpi-checkpoint/checkpoints.py "$after" --reference "$before" --previous "$before"
+```
+
+Run the commands without shell errexit so the known failures do not
+prevent inspection. The optional argument to validate-checkpoints is a
+prior 9.8 results directory mounted read-only. The runner also accepts
+the original Mission 3b MPI output for the two D2Q9 flows. For the
+measurements recorded here, the reference archive and matching source
+were copied before the solver rebuild. Each case ran in a separate
+process with a 90 s timeout, 10 s kill grace and one thread per rank.
+
+### Regression and release assessment
+
+Both incremental builds completed all 28 targets. Peak container memory
+during compilation was 4,126,343,168 bytes (unity) and 3,273,482,240
+bytes (separate including the library build). Previously documented
+compiler warnings remain, including deal.II deprecation diagnostics.
+No new warning in the added test or observer was identified.
+
+* The new case passed all seven assertions separately on 1, 2 and 4
+  ranks in both modes. Each full unit report recorded 153 of 161 cases
+  passing, including all 152 passes at 91bac030. Eight historical
+  failures remain, including four aborts. The existing different-Mach
+  restart case remains a separate scaling issue.
+* Both validation runs retained nine isolated integration passes and
+  five instrumented passes. The original aggregate integration run
+  completes case 15 and aborts in case 14 as before. Both CTest runs
+  retain the failed unit and integration targets and pass mpi_shutdown.
+* Both 138-row comparisons match MIGRATION_9_8.csv byte for byte.
+  The original 38-launch modern MPI runner completed with all rank
+  finalization markers. Its six same-rank resume comparisons are exact.
+  Its comparison exit remains 1 because it reports any nonzero difference.
+* The per-step checkpoint runner reports 21 failed checks in separate
+  mode and 24 in unity mode. All are default SDP. Nine native g loads
+  differ and three same-rank continuations differ at each of four steps.
+  The unity run also checks three older default SDP checkpoints, which
+  exhibit the same g defect. No failure was filtered or tolerance added.
+
+The three targeted defects are resolved in the exercised paths.
+The D2Q9 results support same-configuration restart for the two tested
+flows. General compressible checkpoint equivalence remains a release
+blocker. Thermal reconstruction needs a separate issue before that
+capability is advertised.
