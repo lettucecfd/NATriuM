@@ -879,7 +879,9 @@ void CFDSolver<dim>::filter() {
 template<size_t dim>
 void CFDSolver<dim>::run() {
 	m_i = m_iterationStart;
-	collide();
+	// Checkpoints contain post-collision populations ready for streaming.
+	if (m_iterationStart == 0)
+		collide();
 	while (true) {
 		if (stopConditionMet()) {
 			break;

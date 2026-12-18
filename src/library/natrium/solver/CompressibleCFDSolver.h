@@ -1006,11 +1006,11 @@ void compressibleFilter() {
     void run()
     {
         this->m_i = this->m_iterationStart;
-        if(this->m_i<=1) {
+        // Even a step-one checkpoint has already been initialized and collided.
+        if (this->m_iterationStart == 0) {
             initializeDistributions();
-
+            collide();
         }
-        collide();
             while (true) {
             if (this->stopConditionMet()) {
                 break;
