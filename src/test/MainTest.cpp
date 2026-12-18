@@ -35,5 +35,17 @@ BOOST_AUTO_TEST_CASE(Boost_test) {
 	pout << "done" << endl;
 }
 
+BOOST_AUTO_TEST_CASE(NestedMPIScopeKeepsRuntimeAlive) {
+	const auto outer = MPIGuard::getInstance();
+	{
+		MPIScope borrowed;
+		BOOST_CHECK(outer == MPIGuard::getInstance());
+	}
+	int finalized = 1;
+	BOOST_REQUIRE_EQUAL(MPI_Finalized(&finalized), MPI_SUCCESS);
+	BOOST_CHECK_EQUAL(finalized, 0);
+	BOOST_CHECK(outer == MPIGuard::getInstance());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 

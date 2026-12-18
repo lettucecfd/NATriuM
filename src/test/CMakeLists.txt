@@ -82,3 +82,9 @@ add_test(NAME integration COMMAND ${INTEGRATION_TEST_TARGET})
 # start-test.cpp returns zero even when it reports numerical failures.
 set_tests_properties(integration PROPERTIES FAIL_REGULAR_EXPRESSION "Errors occured in tests")
 set_tests_properties(unit integration PROPERTIES RUN_SERIAL TRUE)
+
+# A process-level test can check MPI_Finalized after the outer scope exits.
+add_executable(natrium_mpi_shutdown runtime/mpi_shutdown.cpp)
+deal_ii_setup_target(natrium_mpi_shutdown)
+target_link_libraries(natrium_mpi_shutdown natrium Boost::filesystem Boost::system Boost::program_options)
+add_test(NAME mpi_shutdown COMMAND natrium_mpi_shutdown)

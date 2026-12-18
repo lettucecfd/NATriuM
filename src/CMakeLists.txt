@@ -108,6 +108,6 @@ ADD_CUSTOM_TARGET(  run
 )
 add_custom_target(tests
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
-    DEPENDS NATriuM_UnitTest_exe NATriuM_Test
+    DEPENDS NATriuM_UnitTest_exe NATriuM_Test natrium_mpi_shutdown
     USES_TERMINAL
 )
