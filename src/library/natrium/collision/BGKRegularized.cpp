@@ -6,6 +6,7 @@
  */
 
 #include "BGKRegularized.h"
+#include "ExternalForceFunctions.h"
 
 namespace natrium {
 

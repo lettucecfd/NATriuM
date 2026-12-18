@@ -6,6 +6,7 @@
  */
 
 #include "BoundaryTools.h"
+#include "../problemdescription/BoundaryCollection.h"
 #include "../utilities/Math.h"
 namespace natrium {
 

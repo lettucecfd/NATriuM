@@ -24,6 +24,7 @@
 namespace natrium {
 
 // forward declaration
+template<size_t dim> class ProblemDescription;
 template<size_t dim>
 class AdvectionOperator;
 

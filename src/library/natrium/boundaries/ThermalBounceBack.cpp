@@ -8,6 +8,7 @@
 #include "ThermalBounceBack.h"
 #include "BoundaryFlags.h"
 #include "BoundaryTools.h"
+#include "../collision/CollisionModel.h"
 #include "../collision_advanced/AuxiliaryCollisionFunctions.h"
 #include "../collision_advanced/Equilibria.h"
 

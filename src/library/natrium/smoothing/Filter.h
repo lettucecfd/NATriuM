@@ -8,6 +8,8 @@
 #ifndef LIBRARY_NATRIUM_SMOOTHING_FILTER_H_
 #define LIBRARY_NATRIUM_SMOOTHING_FILTER_H_
 
+#include "../utilities/BasicNames.h"
+
 namespace natrium {
 
 template <size_t dim>

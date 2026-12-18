@@ -6,6 +6,7 @@
  */
 
 #include "CommandLineParser.h"
+#include "CFDSolverUtilities.h"
 #include "boost/type_index.hpp"
 
 namespace natrium {

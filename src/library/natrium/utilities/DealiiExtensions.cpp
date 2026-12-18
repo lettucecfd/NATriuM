@@ -6,6 +6,8 @@
  */
 
 #include "DealiiExtensions.h"
+#include "../problemdescription/BoundaryCollection.h"
+#include "../boundaries/PeriodicBoundary.h"
 
 #include <assert.h>
 

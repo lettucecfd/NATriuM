@@ -5,7 +5,7 @@
  * @author dwilde3m, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
-#include "D2Q25H.h"
+#include "D2Q777.h"
 
 #include <math.h>
 

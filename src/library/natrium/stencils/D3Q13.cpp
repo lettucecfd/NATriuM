@@ -7,6 +7,7 @@
  */
 
 #include "D3Q13.h"
+#include "../utilities/Logging.h"
 #include <math.h>
 
 // enable + operator for filling vectors

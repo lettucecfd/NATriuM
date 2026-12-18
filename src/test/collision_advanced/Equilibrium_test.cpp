@@ -4,6 +4,7 @@
  *  Created on: 20.01.2017
  *      Author: natrium
  */
+#include "natrium/benchmarks/TaylorGreenVortex3D.h"
 #include "natrium/stencils/D2Q9.h"
 #include "natrium/stencils/D2Q19V.h"
 #include "natrium/collision/BGKStandard.h"

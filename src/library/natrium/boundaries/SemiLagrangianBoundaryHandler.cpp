@@ -5,6 +5,7 @@
  *      Author: akraem3m
  */
 
+#include "../advection/SemiLagrangian.h"
 #include "SemiLagrangianBoundaryHandler.h"
 #include "BoundaryFlags.h"
 

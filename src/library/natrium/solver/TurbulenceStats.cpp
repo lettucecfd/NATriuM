@@ -6,6 +6,7 @@
  */
 
 #include "TurbulenceStats.h"
+#include "CFDSolver.h"
 
 #include "deal.II/base/index_set.h"
 

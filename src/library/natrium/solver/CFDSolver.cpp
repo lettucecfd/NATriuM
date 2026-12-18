@@ -53,6 +53,9 @@
 #include "../collision/KBCCentral.h"
 #include "../collision/BGKMultistep.h"
 #include "../collision/BGKRegularized.h"
+#include "../collision/BGKPseudopotential.h"
+#include "../dataprocessors/GlobalTurbulenceStats.h"
+#include "../dataprocessors/PseudoEntropicStabilizer.h"
 #include "../collision/EntropicStabilized.h"
 
 #include "../smoothing/ExponentialFilter.h"

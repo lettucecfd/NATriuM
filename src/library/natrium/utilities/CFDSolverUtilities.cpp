@@ -6,6 +6,10 @@
  */
 
 #include "CFDSolverUtilities.h"
+#include "../stencils/D2Q25H.h"
+#include "../stencils/D3Q13.h"
+#include "../stencils/D3Q21.h"
+#include "../stencils/D3Q45.h"
 
 #include <fstream>
 

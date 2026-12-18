@@ -10,6 +10,7 @@
 #include "deal.II/grid/tria_accessor.h"
 #include "deal.II/grid/tria_iterator.h"
 #include "CompressibleTurbulenceStats.h"
+#include "../solver/CompressibleCFDSolver.h"
 
 namespace natrium {
 template<size_t dim>

@@ -5,6 +5,7 @@
  *      Author: akraem3m
  */
 
+#include "natrium/advection/SemiLagrangian.h"
 #include "natrium/solver/Checkpoint.h"
 
 #include "boost/test/unit_test.hpp"

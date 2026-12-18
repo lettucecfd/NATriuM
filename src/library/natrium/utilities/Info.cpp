@@ -1,3 +1,4 @@
+#include "Info.h"
 
 #include <algorithm>
 #include <iostream>

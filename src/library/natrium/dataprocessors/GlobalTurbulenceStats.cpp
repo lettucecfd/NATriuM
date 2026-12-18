@@ -14,6 +14,7 @@
 #include "deal.II/grid/tria_iterator.h"
 
 #include "GlobalTurbulenceStats.h"
+#include "../solver/CFDSolver.h"
 
 namespace natrium {
 

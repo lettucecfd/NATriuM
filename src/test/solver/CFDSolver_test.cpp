@@ -5,6 +5,7 @@
  * @author Andreas Kraemer, Bonn-Rhein-Sieg University of Applied Sciences, Sankt Augustin
  */
 
+#include "natrium/benchmarks/TaylorGreenVortex3D.h"
 #include "natrium/solver/CFDSolver.h"
 
 #include "boost/test/unit_test.hpp"
