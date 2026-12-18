@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Optional argument is a previous validation directory containing 9.8 checkpoints.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode=${UNITY:-ON}
+[[ $mode == ON || $mode == OFF ]]
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
+root="$PWD/bin/dealii-9.8.0-$mode"
+out=$(mktemp -d "$root/checkpoints.XXXXXXXX")
+echo "Results in $out"
+git rev-parse HEAD > "$out/revision"
+mkdir "$out/home"
+mounts=()
+compare=()
+if [[ $# == 1 ]]; then
+    [[ -d $1/tgv-write-1/output/checkpoint ]]
+    mounts=(-v "$(realpath "$1"):/previous:ro,z")
+    compare=(--previous "$1")
+fi
+podman run --rm --memory=20g --network=none --userns=keep-id \
+    -v "$PWD/src:/work/src:ro,z" -v "$root/library:/library:ro,z" \
+    -v "$PWD/scripts/mpi-checkpoint:/probe:ro,z" -v "$out:/results:Z" "${mounts[@]}" \
+    -e HOME=/results/home -e NATRIUM_DIR=/work -e NATRIUM_HOME=/results/home \
+    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e DEAL_II_NUM_THREADS=1 \
+    -w /results localhost/natrium:9.8.0-noble bash /probe/checkpoint-run
+python3 scripts/mpi-checkpoint/checkpoints.py "$out" "${compare[@]}"

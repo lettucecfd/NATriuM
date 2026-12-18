@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+export OMPI_MCA_btl=self,vader OMPI_MCA_btl_vader_single_copy_mechanism=none
+trap 'cat /sys/fs/cgroup/memory.peak > peak' EXIT
+cmake -S /probe -B build -DCMAKE_BUILD_TYPE=Release > build.log 2>&1
+cmake --build build --parallel 1 --target checkpoint >> build.log 2>&1
+launch() {
+    local flow=$1 mode=$2 n=$3 name=$4 source=$5 rc=0 done
+    mkdir "$name"
+    (cd "$name" && timeout --kill-after=10s 90s mpirun --oversubscribe -np "$n" \
+        /results/build/checkpoint "$flow" "$mode" "$source") >"$name/log" 2>&1 || rc=$?
+    done=$(grep -c '^FINALIZED$' "$name/log" || true)
+    echo "$name $n $rc $done" | tee -a status.txt
+}
+for flow in tgv couette sdp sdp2; do
+    for n in 1 2 4; do
+        launch "$flow" full "$n" "$flow-full-$n" "/results/$flow-full-$n/output"
+        launch "$flow" write "$n" "$flow-write-$n" "/results/$flow-write-$n/output"
+    done
+    for from in 1 2 4; do
+        for to in 1 2 4; do
+            launch "$flow" restart "$to" "$flow-restart-$from-$to" "/results/$flow-write-$from/output"
+        done
+        if [[ -d /previous/$flow-write-$from/output/checkpoint ]]; then
+            launch "$flow" restart "$from" "$flow-previous-$from" "/previous/$flow-write-$from/output"
+        fi
+    done
+done

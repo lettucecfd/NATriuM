@@ -9,3 +9,13 @@ target_include_directories(validate PRIVATE /work/src/library)
 deal_ii_setup_target(validate)
 target_compile_options(validate PRIVATE -UNDEBUG)
 target_link_libraries(validate /library/libnatrium.a Boost::filesystem Boost::system Boost::program_options)
+
+# Per-step checkpoint audit, separate from the historical MPI comparison.
+if(DEAL_II_PACKAGE_VERSION VERSION_GREATER_EQUAL 9.8)
+    set(sdp /work/src/examples/step-13)
+    add_executable(checkpoint EXCLUDE_FROM_ALL checkpoint.cpp ${sdp}/SmoothDensityPropagation.cpp)
+    target_include_directories(checkpoint PRIVATE /work/src/library ${sdp})
+    deal_ii_setup_target(checkpoint)
+    target_compile_options(checkpoint PRIVATE -UNDEBUG)
+    target_link_libraries(checkpoint /library/libnatrium.a Boost::filesystem Boost::system Boost::program_options)
+endif()
