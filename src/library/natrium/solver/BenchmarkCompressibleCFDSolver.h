@@ -93,7 +93,7 @@ namespace natrium {
         void applyInitialVelocities(vector<distributed_vector>& initialVelocities,
                                     const map<dealii::types::global_dof_index, dealii::Point<dim> >& supportPoints) const;
 
-        const boost::shared_ptr<Benchmark<dim> >& getBenchmark() const {
+        boost::shared_ptr<Benchmark<dim> > getBenchmark() const {
             return m_benchmark;
         }
 
