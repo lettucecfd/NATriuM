@@ -1,0 +1,6 @@
+FROM docker.io/dealii/dealii@sha256:3d9b4bca5a1e031705d7e774e6744fc871dfb8a62768690eef7fc7f50d8be016
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libboost-filesystem-dev=1.71.0.0ubuntu2 \
+    libboost-program-options-dev=1.71.0.0ubuntu2 \
+    libboost-test-dev=1.71.0.0ubuntu2

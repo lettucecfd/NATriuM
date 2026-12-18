@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Run from the modernization checkout. Keep all generated data outside the worktree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rev=f07fbfcababe38810c353594c7c521cb21f68179
+source_dir="$PWD/bin/historical-source"
+build="$PWD/bin/historical-9.3.0"
+image=localhost/natrium-historical:9.3.0-focal
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
+for path in . "$(podman info --format '{{.Store.GraphRoot}}')"; do
+    (( $(df -BG --output=avail "$path" | tail -1 | tr -dc 0-9) > 55 )) || {
+        echo "Insufficient disk headroom on $path" >&2
+        exit 1
+    }
+done
+if [[ ! -e $source_dir ]]; then
+    git worktree add --detach "$source_dir" "$rev"
+fi
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$rev" && -z $(git -C "$source_dir" status --porcelain) ]] || {
+    echo 'Expected a clean historical checkout' >&2
+    exit 1
+}
+mkdir -p "$build/home"
+run() {
+    podman run --rm --memory=20g --network=none --userns=keep-id \
+        -v "$source_dir/src:/work/src:ro,z" -v "$build:/build:Z" \
+        -v "$PWD/scripts/historical-probe:/probe:ro,z" \
+        -e HOME=/build/home -e NATRIUM_DIR=/work -e NATRIUM_HOME=/build/home \
+        -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e DEAL_II_NUM_THREADS=1 \
+        -w /build "$image" bash -ec '
+        trap "if test -r /sys/fs/cgroup/memory.peak; then echo Peak_bytes; cat /sys/fs/cgroup/memory.peak; fi" EXIT
+        "$@"' bash "$@"
+}
+case ${1:-build} in
+build)
+    podman build --memory=20g -t "$image" -f scripts/Containerfile.historical scripts
+    run cmake -S /work/src -B . -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+    run cmake --build . --parallel 2 --target NATriuM_UnitTest_exe NATriuM_Test -- -k
+    ;;
+all) run cmake --build . --parallel 2 -- -k ;;
+advection)
+    run cmake -S /probe -B probe-build -DCMAKE_BUILD_TYPE=Release
+    run cmake --build probe-build --parallel 2 --target advection
+    run /build/probe-build/advection
+    ;;
+isolated|probe)
+    run cmake -S /probe -B probe-build -DCMAKE_BUILD_TYPE=Release
+    run cmake --build probe-build --parallel 2 --target "$1"
+    results=$(mktemp -d "$build/$1.XXXXXXXX")
+    echo "Results in $results"
+    status=0
+    ids=(3 8 9 11 12 13 15)
+    if [[ $1 == isolated ]]; then ids=({15..1}); fi
+    for id in "${ids[@]}"; do
+        rc=0
+        run "/build/probe-build/$1" "$id" > "$results/$id.log" 2>&1 || rc=$?
+        echo "$id $rc" >> "$results/status.txt"
+        if ((rc)); then status=1; fi
+        grep -E '^(MASS|VALUE)' "$results/$id.log" || status=1
+    done
+    exit "$status"
+    ;;
+test)
+    results=$(mktemp -d "$build/run.XXXXXXXX")
+    echo "Results in $results"
+    status=0
+    unit_rc=0
+    integration_rc=0
+    run /build/test/NATriuM_UnitTest_exe --log_level=test_suite --report_level=detailed > "$results/unit.log" 2>&1 || unit_rc=$?
+    run bash -ec 'cd "$1"; /build/test/NATriuM_Test' bash "/build/${results##*/}" > "$results/integration.log" 2>&1 || integration_rc=$?
+    printf 'unit %s\nintegration %s\n' "$unit_rc" "$integration_rc" | tee "$results/status.txt"
+    if ((unit_rc || integration_rc)); then status=1; fi
+    grep -A5 'Test module "Main"' "$results/unit.log" || status=1
+    grep -q 'Test module .* has passed' "$results/unit.log" || status=1
+    grep -q 'All tests passed. No errors detected.' "$results/integration.log" || status=1
+    [[ -s $results/natrium.html ]] || status=1
+    tail -8 "$results/integration.log"
+    exit "$status"
+    ;;
+*) exit 2 ;;
+esac
