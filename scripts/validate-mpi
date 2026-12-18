@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Run after podman-build. Use a new directory so readers cannot overwrite writers.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode=${UNITY:-ON}
+[[ $mode == ON || $mode == OFF ]]
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
+root="$PWD/bin/dealii-9.8.0-$mode"
+out=$(mktemp -d "$root/mpi.XXXXXXXX")
+echo "Results in $out"
+git rev-parse HEAD > "$out/revision"
+run() {
+    local image=$1 source=$2 library=$3 task=$4
+    podman run --rm --memory=20g --network=none --userns=keep-id \
+        -v "$source:/work/src:ro,z" -v "$library:/library:ro,z" \
+        -v "$PWD/scripts/mpi-checkpoint:/probe:ro,z" -v "$out:/results:Z" \
+        -e HOME=/results/home -e NATRIUM_DIR=/work -e NATRIUM_HOME=/results/home \
+        -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e DEAL_II_NUM_THREADS=1 \
+        -w /results "$image" bash /probe/run "$task"
+}
+mkdir "$out/home"
+if [[ ${HISTORY:-0} == 1 ]]; then
+    # Copy only the original library and tracked sources. Do not mount the historical tree.
+    [[ $(git -C bin/historical-source rev-parse HEAD) == f07fbfcababe38810c353594c7c521cb21f68179 ]]
+    mkdir "$out/old"
+    git archive f07fbfca src/library | tar -x -C "$out/old"
+    cp bin/historical-9.3.0/library/libnatrium.a "$out/old/"
+    run localhost/natrium-historical:9.3.0-focal "$out/old/src" "$out/old" historical
+fi
+run localhost/natrium:9.8.0-noble "$PWD/src" "$root/library" modern
+python3 scripts/mpi-checkpoint/compare.py "$out"

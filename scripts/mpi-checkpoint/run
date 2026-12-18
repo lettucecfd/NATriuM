@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+# Both images disable shared memory by default. Keep transport inside this container.
+export OMPI_MCA_btl=self,vader OMPI_MCA_btl_vader_single_copy_mechanism=none
+task=$1
+trap 'cat /sys/fs/cgroup/memory.peak > "$task.peak"' EXIT
+cmake -S /probe -B "$task" -DCMAKE_BUILD_TYPE=Release > "$task.build" 2>&1
+cmake --build "$task" --parallel 1 >> "$task.build" 2>&1
+launch() {
+    local flow=$1 mode=$2 n=$3 name=$4 source=$5 rc=0
+    mkdir "$name"
+    (cd "$name" && timeout --kill-after=10s 90s mpirun --oversubscribe -np "$n" \
+        "/results/$task/validate" "$flow" "$mode" "/results/$source/output") >"$name/log" 2>&1 || rc=$?
+    local done
+    done=$(grep -c '^FINALIZED$' "$name/log" || true)
+    echo "$name $n $rc $done" | tee -a status.txt
+}
+if [[ $task == historical ]]; then
+    launch tgv full 1 old-full old-full
+    for n in 2 4; do
+        launch tgv full "$n" "old-full-$n" "old-full-$n"
+    done
+    launch tgv write 1 old-write old-write
+    launch tgv restart 1 old-restart old-write
+    launch tgv control 1 old-control old-write
+    exit 0
+fi
+for flow in tgv couette; do
+    for n in 1 2 4; do
+        launch "$flow" full "$n" "$flow-full-$n" "$flow-full-$n"
+        launch "$flow" write "$n" "$flow-write-$n" "$flow-write-$n"
+    done
+    for from in 1 2 4; do
+        for to in 1 2 4; do
+            launch "$flow" restart "$to" "$flow-restart-$from-$to" "$flow-write-$from"
+        done
+    done
+    for n in 1 2 4; do
+        launch "$flow" control "$n" "$flow-control-1-$n" "$flow-write-1"
+    done
+    # Isolate text rounding in a disposable copy. The native checkpoint stays intact.
+    stat=output/checkpoint/checkpoint_4.stat
+    if [[ -s $flow-write-1/$stat ]]; then
+        mkdir "$flow-copy"
+        cp -r "$flow-write-1/output" "$flow-copy/"
+        time=$(awk -F, 'NR==2 {print $2}' "$flow-write-1/end.csv")
+        sed -i "2s/.*/$time/" "$flow-copy/$stat"
+        launch "$flow" control 1 "$flow-precise-1-1" "$flow-copy"
+    fi
+done
+if [[ -d old-write ]]; then
+    launch tgv restart 1 tgv-legacy-1 old-write
+fi
