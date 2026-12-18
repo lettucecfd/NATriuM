@@ -76,3 +76,9 @@ target_link_libraries(  ${INTEGRATION_TEST_TARGET}
                        
                         )                        
                        
+
+add_test(NAME unit COMMAND ${TEST_TARGET})
+add_test(NAME integration COMMAND ${INTEGRATION_TEST_TARGET})
+# start-test.cpp returns zero even when it reports numerical failures.
+set_tests_properties(integration PROPERTIES FAIL_REGULAR_EXPRESSION "Errors occured in tests")
+set_tests_properties(unit integration PROPERTIES RUN_SERIAL TRUE)

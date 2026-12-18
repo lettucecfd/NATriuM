@@ -5,8 +5,9 @@
 #
 # It is good practise to specify a version requirement:
 #
-cmake_minimum_required( VERSION 2.8.8 )
+cmake_minimum_required( VERSION 3.16 )
 set(CMAKE_CXX_STANDARD 17)
+option(NATRIUM_UNITY_BUILD "Use legacy single translation units for library and unit tests" ON)
 
 #
 # Find deal library
@@ -30,6 +31,7 @@ DEAL_II_INITIALIZE_CACHED_VARIABLES()
 # flags.
 #
 project( NATriuM )
+enable_testing()
    
 # 
 # include boost
@@ -102,10 +104,8 @@ ADD_CUSTOM_TARGET(  run
                     COMMAND ${NATRIUM_TARGET} 
                     COMMENT "Run ${NATRIUM_TARGET}  with ${CMAKE_BUILD_TYPE} configuration"
 )
-ADD_CUSTOM_TARGET(  tests
-                    COMMAND ./bin/test/NATriuM_UnitTest_exe 
-                    COMMENT "Run UnitTests  with ${CMAKE_BUILD_TYPE} configuration"
+add_custom_target(tests
+    COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
+    DEPENDS NATriuM_UnitTest_exe NATriuM_Test
+    USES_TERMINAL
 )
-
-
-  

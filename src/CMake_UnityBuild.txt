@@ -4,6 +4,9 @@
 
  
 function(enable_unity_build UB_SUFFIX SOURCE_VARIABLE_NAME)
+  if(NOT NATRIUM_UNITY_BUILD)
+    return()
+  endif()
   set(files ${${SOURCE_VARIABLE_NAME}})
   # Generate a unique filename for the unity build translation unit
   set(unit_build_file ${CMAKE_CURRENT_BINARY_DIR}/ub_${UB_SUFFIX}.cpp)

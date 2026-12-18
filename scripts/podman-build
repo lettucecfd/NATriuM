@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# dealii/dealii:v9.8.0-noble-amd64, Linux amd64 manifest
+image=localhost/natrium:9.8.0-noble
+[[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]] || {
+    echo 'Rootless Podman required' >&2
+    exit 1
+}
+if [[ ${OFFLINE:-0} == 1 ]]; then
+    podman image exists "$image"
+else
+    podman build -t "$image" -f Containerfile scripts
+fi
+unity=${UNITY:-ON}
+case "$unity" in ON|OFF) ;; *) exit 2 ;; esac
+out="$PWD/bin/dealii-9.8.0-$unity"
+mkdir -p "$out/home"
+podman run --rm --userns=keep-id --memory=20g --network=none \
+    -v "$PWD/src:/work/src:ro,z" -v "$out:/build:Z" \
+    -e HOME=/build/home -e NATRIUM_DIR=/work -e NATRIUM_HOME=/build/home \
+    -e UNITY="$unity" -w /build "$image" bash -ec '
+    trap "if test -r /sys/fs/cgroup/memory.peak; then echo Peak_bytes; cat /sys/fs/cgroup/memory.peak; fi" EXIT
+    cmake -S /work/src -B . -DCMAKE_BUILD_TYPE=Release \
+        -DNATRIUM_UNITY_BUILD="$UNITY" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+    cmake --build . --parallel 2 "$@"
+' bash "$@"
