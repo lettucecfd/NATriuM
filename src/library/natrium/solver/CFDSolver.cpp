@@ -896,9 +896,8 @@ void CFDSolver<dim>::run() {
 	output(m_i, true);
 
 // Finalize
-	if (is_MPI_rank_0()) {
-		Timing::getTimer().print_summary();
-	}
+	// The MPI timer reduces wall times collectively, even for rank-zero logging.
+	Timing::getTimer().print_summary();
 	LOG(BASIC) << "NATriuM run complete." << endl;
 	LOG(BASIC) << "Summary: " << endl;
 	LOG(BASIC) << Timing::getOutStream().str() << endl;
