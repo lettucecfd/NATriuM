@@ -7,6 +7,9 @@
 
 #include "natrium/boundaries/SemiLagrangianBoundaryHandler.h"
 
+#include <algorithm>
+#include <array>
+
 #include "boost/test/unit_test.hpp"
 
 #include "natrium/problemdescription/BoundaryCollection.h"
@@ -28,6 +31,71 @@
 using namespace natrium;
 
 BOOST_AUTO_TEST_SUITE(SemiLagrangianBoundaryHandler_test)
+
+BOOST_AUTO_TEST_CASE(BoundaryPointStrictOrdering) {
+	using Point = dealii::Point<3>;
+	const PointComp<3> less;
+	const std::vector<Point> points{
+		Point(-1, 0, 0), Point(0, 0, 0), Point(0, 0, 0),
+		Point(0, 0, 5e-11), Point(0, 0, 1e-10), Point(0, 1, -1), Point(1, -1, 0)};
+	const auto equivalent = [&](const Point& a, const Point& b) {
+		return !less(a, b) && !less(b, a);
+	};
+	for (const auto& a : points) {
+		BOOST_CHECK(!less(a, a));
+		for (const auto& b : points) {
+			BOOST_CHECK(!(less(a, b) && less(b, a)));
+			BOOST_CHECK_EQUAL(equivalent(a, b), a == b);
+			for (const auto& c : points) {
+				if (less(a, b) && less(b, c))
+					BOOST_CHECK(less(a, c));
+				if (equivalent(a, b) && equivalent(b, c))
+					BOOST_CHECK(equivalent(a, c));
+			}
+		}
+	}
+	// Coincidence is separate from ordering, even below the distance cutoff.
+	BOOST_CHECK(less(points[1], points[3]));
+	BOOST_CHECK(less(points[4], points[5]));
+	BOOST_CHECK(less(points[5], points[6]));
+}
+
+BOOST_AUTO_TEST_CASE(BoundaryHitPermutations) {
+	using Point = dealii::Point<2>;
+	D2Q9 stencil;
+	CouetteFlow2D problem(0.1, 0.1, 2);
+	problem.refineAndTransform();
+	SemiLagrangian<2> streaming(problem, 2, boost::make_shared<D2Q9>(), 0.001);
+	streaming.setupDoFs();
+	const auto cell = streaming.getDoFHandler()->begin_active();
+	// Two identical hits, one geometrically coincident hit, and a separate
+	// pair exactly at the strict cutoff. The clusters do not overlap.
+	const std::array<Point, 5> points{Point(0, 0), Point(0, 0), Point(0, 5e-11),
+	                                Point(1, 0), Point(1, 1e-10)};
+	std::array<size_t, 5> order{0, 1, 2, 3, 4};
+	do {
+		HitListAtCell<2> hits;
+		for (auto i : order) {
+			LagrangianPathTracker<2> tracker(i, 1, 1, points[i], points[i], cell);
+			hits.addHit(BoundaryHit<2>(tracker, stencil, 2, 0.001));
+		}
+		BOOST_REQUIRE_EQUAL(hits.size(), 3u);
+		BOOST_REQUIRE_EQUAL(hits.n_hits(), points.size());
+		std::array<unsigned, 5> counts{};
+		for (const auto& group : hits) {
+			BOOST_CHECK_EQUAL(group.second.n_hits(), group.first[0] == 0 ? 3u : 1u);
+			for (const auto& hit : group.second) {
+				const size_t i = hit.getDestination().index;
+				BOOST_REQUIRE_LT(i, points.size());
+				BOOST_CHECK(hit.getCurrentPoint() == points[i]);
+				BOOST_CHECK_LT(group.first.distance(hit.getCurrentPoint()), 1e-10);
+				++counts[i];
+			}
+		}
+		for (auto n : counts)
+			BOOST_CHECK_EQUAL(n, 1u);
+	} while (std::next_permutation(order.begin(), order.end()));
+}
 
 BOOST_AUTO_TEST_CASE(SemiLagrangianBoundaryHandler_Construction_test) {
 	pout << "SemiLagrangianBoundaryHandler_Construction_test..." << endl;
