@@ -6,6 +6,7 @@
  */
 
 #include "DealIIWrapper.h"
+#include <stdexcept>
 
 #include "deal.II/lac/solver_control.h"
 #include "deal.II/lac/identity_matrix.h"
@@ -610,7 +611,11 @@ block_vector natrium::DealIIWrapper<sparse_block_matrix, block_vector>::evaluate
 template<class MATRIX, class VECTOR>
 double natrium::DealIIWrapper<MATRIX, VECTOR>::step(VECTOR& vector,
 		const MATRIX& systemMatrix, VECTOR& systemVector, double t,
-		double dt) { /*
+		double dt) {
+	// The historical implementation below is commented out. Falling through
+	// a non-void function is undefined and can hang the entire MPI process.
+	throw std::logic_error("DealIIWrapper::step has no active implementation");
+	/*
 TODO BRUTE FORCE KILLED SEDG HERE DOMINIK WILDE 2020
 
 	if ((0.0 != dt) and dt != this->getTimeStepSize()) {
