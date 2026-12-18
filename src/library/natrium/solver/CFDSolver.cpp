@@ -557,8 +557,8 @@ CFDSolver<dim>::CFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
 			<< nofBoundaryNodes << endl;
 	LOG(DETAILED) << "Number of total grid points: " << getNumberOfDoFs()
 			<< endl;
-	const vector<dealii::types::global_dof_index>& dofs_per_proc =
-			m_advectionOperator->getDoFHandler()->n_locally_owned_dofs_per_processor();
+	const auto dofs_per_proc = dealii::Utilities::MPI::all_gather(
+			MPI_COMM_WORLD, m_advectionOperator->getDoFHandler()->n_locally_owned_dofs());
 	for (size_t i = 0;
 			i < dealii::Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD); i++) {
 		LOG(DETAILED) << "Process " << i << " has " << dofs_per_proc.at(i)

@@ -124,7 +124,7 @@ boost::shared_ptr<BoundaryCollection<2> > DiamondObstacle2D::makeBoundaries() {
 		oneVector[0]=m_meanInflowVelocity;
         oneVector[1]=1.0;
 	boost::shared_ptr<dealii::Function<2> > boundary_density = boost::make_shared<
-			dealii::ConstantFunction<2> > (1.0);
+			dealii::Functions::ConstantFunction<2> > (1.0);
 	boost::shared_ptr<dealii::Function<2> > boundary_velocity = boost::make_shared<
 			InflowVelocity> (m_meanInflowVelocity);
 	boundaries->addBoundary(

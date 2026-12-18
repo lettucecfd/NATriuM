@@ -163,11 +163,11 @@ boost::shared_ptr<BoundaryCollection<3> > TurbulentChannelFlow3D::makeBoundaries
 		cout << "Warning. Turbulent channel flow with in/outflow not implemented." << endl;
 		/*boundaries->addBoundary(
 				boost::make_shared<LinearBoundaryRhoU<3> >(0,
-						boost::make_shared<dealii::ConstantFunction<3> >(1.0),
+						boost::make_shared<dealii::Functions::ConstantFunction<3> >(1.0),
 						boost::make_shared<TurbulentChannelFlow3D::InitialVelocity>(this)));
 		boundaries->addBoundary(
 				boost::make_shared<NonlinearBoundaryZouHeRho<3> >(1,
-						boost::make_shared<dealii::ConstantFunction<3> >(-1.0), 1));
+						boost::make_shared<dealii::Functions::ConstantFunction<3> >(-1.0), 1));
 		boundaries->addBoundary(
 						boost::make_shared<PeriodicBoundary<3> >(4, 5, 2, getMesh()));
 		boundaries->addBoundary(

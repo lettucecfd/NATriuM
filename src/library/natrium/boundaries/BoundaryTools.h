@@ -108,7 +108,8 @@ public:
 	BoundaryVelocity(const dealii::Tensor<1,dim>& velocity):
 			dealii::Function<dim>(dim){
 		m_Velocity.reinit(dim);
-		velocity.unroll(m_Velocity);
+		for (size_t i = 0; i < dim; ++i)
+			m_Velocity[i] = velocity[i];
 	}
 	virtual ~BoundaryVelocity() {
 	}

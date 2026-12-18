@@ -93,12 +93,12 @@ boost::shared_ptr<BoundaryCollection<2> > PoiseuilleFlow2D::makeBoundaries(
 		xVelocity(0) = m_uMax;
 		boundaries->addBoundary(
 				boost::make_shared<LinearBoundaryRhoU<2> >(0,
-						boost::make_shared<dealii::ConstantFunction<2> >(1.0),
+						boost::make_shared<dealii::Functions::ConstantFunction<2> >(1.0),
 						boost::make_shared<PoiseuilleFlow2D::AnalyticVelocity>(
 								this)));
 		boundaries->addBoundary(
 				boost::make_shared<NonlinearBoundaryZouHeRho<2> >(1,
-						boost::make_shared<dealii::ConstantFunction<2> >(-1.0),
+						boost::make_shared<dealii::Functions::ConstantFunction<2> >(-1.0),
 						1));
 		boundaries->addBoundary(
 				boost::make_shared<LinearBoundaryRhoU<2> >(2, zeroVector));

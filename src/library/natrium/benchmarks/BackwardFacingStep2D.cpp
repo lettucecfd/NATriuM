@@ -117,7 +117,7 @@ boost::shared_ptr<BoundaryCollection<2> > BackwardFacingStep2D::makeBoundaries(
 	//TODO add pressure boundary
 	/*boundaries->addBoundary(
 			boost::make_shared<NonlinearBoundaryZouHeRho<2> >(2,
-					boost::make_shared<dealii::ConstantFunction<2> >(0.0), 1));*/
+					boost::make_shared<dealii::Functions::ConstantFunction<2> >(0.0), 1));*/
 
 	return boundaries;
 }
