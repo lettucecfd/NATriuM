@@ -1,9 +1,10 @@
 # MPI and checkpoint validation
 
-**Current status.** [Mission 3b.1](#mission-3b1-checkpoint-correctness) supersedes
-the native restart findings below. The earlier tables and reproduction
-instructions describe the original Mission 3b measurements. Use the
-Mission 3b.1 runner for per-step restart checks.
+**Current status.** [Mission 3b.2](THERMAL_CHECKPOINT_RECOVERY.md) supersedes
+the thermal restart findings and supplies the current checkpoint commands.
+[Mission 3b.1](#mission-3b1-checkpoint-correctness) covers the earlier shared
+checkpoint fixes. Historical instructions below refer to their respective
+revisions. Use the harness at 55b16921 for the 3b.1 reference overlay.
 
 Mission 3b uses d279e376 as the reference. The experiments use an external
 driver linked against each solver archive. The driver does not replace
