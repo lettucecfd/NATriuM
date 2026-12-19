@@ -89,8 +89,8 @@ TestResult ConvergenceSEDGLinearAdvectionSmooth() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -154,8 +154,8 @@ TestResult ConvergenceSEDGLinearAdvectionNonsmooth() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -232,8 +232,8 @@ TestResult ConvergenceTestPeriodic() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -312,8 +312,8 @@ TestResult ConvergenceTestImplicitLBM() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -388,8 +388,8 @@ TestResult ConvergenceTestExponentialLBM() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -466,8 +466,8 @@ TestResult ConvergenceTestDealIIWrapper() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -537,8 +537,8 @@ TestResult ConvergenceTest3D() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -631,8 +631,8 @@ TestResult ConvergenceTestMovingWall(AdvectionSchemeName advection_scheme) {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -758,8 +758,8 @@ TestResult ConvergenceTestForcingSchemes2D() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -883,8 +883,8 @@ TestResult ConvergenceTestForcingSchemes3D() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -961,8 +961,8 @@ TestResult ConvergenceTestSemiLagrangianPeriodic() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -1022,8 +1022,8 @@ TestResult ConvergenceTestSemiLagrangianAdvectionSmooth (){
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -1088,8 +1088,8 @@ TestResult ConvergenceTestSemiLagrangianAdvectionNonsmooth() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";
@@ -1101,7 +1101,7 @@ TestResult ConvergenceTestSemiLagrangianAdvectionNonsmooth() {
 }
 /* ConvergenceSemiLagrangianAdvectionNonsmooth */
 
-TestResult ConvergenceTestCollisionSchemes() {
+TestResult ConvergenceTestCollisionSchemes(CollisionCase which) {
 	TestResult result;
 	result.id = 14;
 	result.name = "Convergence Test for collision schemes in 2D";
@@ -1143,7 +1143,7 @@ TestResult ConvergenceTestCollisionSchemes() {
 	configuration->setConvergenceThreshold(1e-8);
 	configuration->setForcingScheme(SHIFTING_VELOCITY);
 
-	{
+	if (which == CollisionCase::all || which == CollisionCase::bgk) {
 		// BGK Standard
 		// =============================================
 
@@ -1160,7 +1160,7 @@ TestResult ConvergenceTestCollisionSchemes() {
 		result.threshold.push_back(0.05 * 1.5 * u_bulk);
 		result.outcome.push_back(solver.getMaxVelocityNorm());
 	}
-	{
+	if (which == CollisionCase::all || which == CollisionCase::incompressible) {
 		// BGK Incompressible
 		// =============================================
 		configuration->setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM);
@@ -1178,7 +1178,7 @@ TestResult ConvergenceTestCollisionSchemes() {
 		result.threshold.push_back(0.05 * 1.5 * u_bulk);
 		result.outcome.push_back(solver.getMaxVelocityNorm());
 	}
-	{
+	if (which == CollisionCase::all || which == CollisionCase::steady) {
 		// BGK Steady-state
 		// =============================================
 		configuration->setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM);
@@ -1201,7 +1201,7 @@ TestResult ConvergenceTestCollisionSchemes() {
 		configuration->setCFL(CFL);
 		configuration->setBGKSteadyStateGamma(1.0);
 	}
-	{
+	if (which == CollisionCase::all || which == CollisionCase::mrt) {
 		// MRT
 		// =============================================
 		configuration->setEquilibriumScheme(BGK_EQUILIBRIUM);
@@ -1220,7 +1220,7 @@ TestResult ConvergenceTestCollisionSchemes() {
 		result.threshold.push_back(0.05 * 1.5 * u_bulk);
 		result.outcome.push_back(solver.getMaxVelocityNorm());
 	}
-	{
+	if (which == CollisionCase::all || which == CollisionCase::regularized) {
 		// REGULARIZED
 		// =============================================
 		configuration->setEquilibriumScheme(BGK_EQUILIBRIUM);
@@ -1247,8 +1247,8 @@ TestResult ConvergenceTestCollisionSchemes() {
 	assert(result.quantity.size() == result.outcome.size());
 	result.success = true;
 	for (size_t i = 0; i < result.quantity.size(); i++) {
-		if (fabs(result.expected.at(i) - result.outcome.at(i))
-				> result.threshold.at(i)) {
+		if (!(fabs(result.expected.at(i) - result.outcome.at(i))
+				<= result.threshold.at(i))) {
 			result.success = false;
 			*result.error_msg << result.quantity.at(i)
 					<< " not below threshold.";

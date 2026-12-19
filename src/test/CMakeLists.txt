@@ -78,10 +78,16 @@ target_link_libraries(  ${INTEGRATION_TEST_TARGET}
                        
 
 add_test(NAME unit COMMAND ${TEST_TARGET})
-add_test(NAME integration COMMAND ${INTEGRATION_TEST_TARGET})
-# start-test.cpp returns zero even when it reports numerical failures.
-set_tests_properties(integration PROPERTIES FAIL_REGULAR_EXPRESSION "Errors occured in tests")
-set_tests_properties(unit integration PROPERTIES RUN_SERIAL TRUE)
+set_tests_properties(unit PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+# Keep each report even if a different case throws or aborts MPI.
+foreach(id IN ITEMS 1 2 3 4 5 6 7 8 9 10 11 12 13
+                    14.bgk 14.incompressible 14.steady 14.mrt 14.regularized 15)
+    set(report_dir "${CMAKE_CURRENT_BINARY_DIR}/integration-${id}")
+    file(MAKE_DIRECTORY "${report_dir}")
+    add_test(NAME integration-${id} COMMAND ${INTEGRATION_TEST_TARGET} --case ${id})
+    set_tests_properties(integration-${id} PROPERTIES
+        WORKING_DIRECTORY "${report_dir}" RUN_SERIAL TRUE TIMEOUT 300 LABELS integration)
+endforeach()
 
 # A process-level test can check MPI_Finalized after the outer scope exits.
 add_executable(natrium_mpi_shutdown runtime/mpi_shutdown.cpp)

@@ -6,6 +6,9 @@
  */
 
 #include <fstream>
+#include <iomanip>
+#include <string>
+#include <stdexcept>
 #include <time.h>
 #include <stdlib.h>
 
@@ -108,84 +111,73 @@ bool print_result(IntegrationTestCases::TestResult& result, std::ofstream & out,
 }
 
 
-// Main function
+// CTest launches each case separately so that MPI_Abort in one case
+// cannot prevent the remaining cases from running.
 int main(int argc, char **argv) {
-
 	MPIScope mpi_scope(argc, argv);
-
-	pout << "Start integration tests. This will take a few minutes..." << endl;
-
+	using namespace IntegrationTestCases;
+	struct Case {
+		const char *id;
+		TestResult (*run)();
+	};
+	const Case cases[] = {
+		{"15", [] { return ConvergenceTestMovingWall(SEMI_LAGRANGIAN); }},
+		{"14.bgk", [] { return ConvergenceTestCollisionSchemes(CollisionCase::bgk); }},
+		{"14.incompressible", [] { return ConvergenceTestCollisionSchemes(CollisionCase::incompressible); }},
+		{"14.steady", [] { return ConvergenceTestCollisionSchemes(CollisionCase::steady); }},
+		{"14.mrt", [] { return ConvergenceTestCollisionSchemes(CollisionCase::mrt); }},
+		{"14.regularized", [] { return ConvergenceTestCollisionSchemes(CollisionCase::regularized); }},
+		{"13", [] { return ConvergenceTestSemiLagrangianAdvectionNonsmooth(); }},
+		{"12", [] { return ConvergenceTestSemiLagrangianAdvectionSmooth(); }},
+		{"11", [] { return ConvergenceTestSemiLagrangianPeriodic(); }},
+		{"10", [] { return ConvergenceTestForcingSchemes3D(); }},
+		{"9", [] { return ConvergenceTestForcingSchemes2D(); }},
+		{"8", [] { return ConvergenceTestMovingWall(SEDG); }},
+		{"7", [] { return ConvergenceTest3D(); }},
+		{"6", [] { return ConvergenceTestDealIIWrapper(); }},
+		{"5", [] { return ConvergenceTestExponentialLBM(); }},
+		{"4", [] { return ConvergenceTestImplicitLBM(); }},
+		{"3", [] { return ConvergenceTestPeriodic(); }},
+		{"2", [] { return ConvergenceSEDGLinearAdvectionNonsmooth(); }},
+		{"1", [] { return ConvergenceSEDGLinearAdvectionSmooth(); }},
+	};
+	const bool all = argc == 1;
+	if (!all && (argc != 3 || std::string(argv[1]) != "--case")) {
+		pout << "Usage: NATriuM_Test [--case ID]" << endl;
+		return 2;
+	}
+	const std::string filter = all ? "" : argv[2];
+	bool found = false;
 	bool errors = false;
 	HtmlTrace htmlTrace(is_MPI_rank_0());
-	IntegrationTestCases::TestResult result;
-
-	// Test 15: Convergence Moving Walls (SL)
-	result = IntegrationTestCases::ConvergenceTestMovingWall(SEMI_LAGRANGIAN);
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 14: Convergence of all collision schemes
-	result = IntegrationTestCases::ConvergenceTestCollisionSchemes();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 13: Convergence of semi-Lagrangian advection scheme (nonsmooth problem)
-	result = IntegrationTestCases::ConvergenceTestSemiLagrangianAdvectionNonsmooth();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 12: Convergence of semi-Lagrangian advection scheme (smooth problem)
-	result = IntegrationTestCases::ConvergenceTestSemiLagrangianAdvectionSmooth();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 11: Convergence of semi-Lagrangian for periodic flow
-	result = IntegrationTestCases::ConvergenceTestSemiLagrangianPeriodic();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 10: Convergence Forcing Schemes 3D
-	result = IntegrationTestCases::ConvergenceTestForcingSchemes3D();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 9: Convergence Forcing Schemes 2D
-	result = IntegrationTestCases::ConvergenceTestForcingSchemes2D();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 8: Convergence Moving Walls
-	result = IntegrationTestCases::ConvergenceTestMovingWall(SEDG);
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 7: Convergence 3D flow
-	result = IntegrationTestCases::ConvergenceTest3D();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 6: Convergence DealIIWrapper
-	result = IntegrationTestCases::ConvergenceTestDealIIWrapper();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 5: Convergence Exponential LBM
-	result = IntegrationTestCases::ConvergenceTestExponentialLBM();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 4: Convergence Implicit LBM
-	result = IntegrationTestCases::ConvergenceTestImplicitLBM();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 3: Convergence Periodic Walls
-	result = IntegrationTestCases::ConvergenceTestPeriodic();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 2: Convergence Pure Linear Advection (non-smooth)
-	result = IntegrationTestCases::ConvergenceSEDGLinearAdvectionNonsmooth();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-	// Test 1: Convergence Pure Linear Advection (smooth)
-	result = IntegrationTestCases::ConvergenceSEDGLinearAdvectionSmooth();
-	errors = print_result(result, htmlTrace.getHtml(), errors);
-
-
-	// FINALIZE
-	if (errors) {
-		pout << "Done. Errors occured in tests. See natrium.html for details."
-				<< endl;
-	} else {
-		pout << "All tests passed. No errors detected." << endl;
+	for (const auto &test : cases) {
+		const std::string id(test.id);
+		if (!all && filter != id && !(filter == "14" && id.find("14.") == 0))
+			continue;
+		found = true;
+		pout << "Running integration case " << id << endl;
+		try {
+			auto result = test.run();
+			if (result.quantity.empty())
+				throw std::runtime_error("No measurements returned");
+			for (size_t i = 0; i < result.quantity.size(); ++i)
+				pout << std::setprecision(17) << "VALUE\t" << result.id << '\t'
+				     << result.quantity.at(i) << '\t' << result.expected.at(i) << '\t'
+				     << result.threshold.at(i) << '\t' << result.outcome.at(i) << endl;
+			errors = print_result(result, htmlTrace.getHtml(), errors);
+		} catch (const std::exception &error) {
+			pout << "Integration case " << id << " failed: " << error.what() << endl;
+			errors = true;
+		}
 	}
+	if (!found) {
+		pout << "Unknown integration case " << filter << endl;
+		return 2;
+	}
+	if (dealii::Utilities::MPI::max(static_cast<int>(errors), MPI_COMM_WORLD)) {
+		pout << "Integration failures detected. See natrium.html and the log." << endl;
+		return 1;
+	}
+	pout << "All tests passed. No errors detected." << endl;
 	return 0;
 }

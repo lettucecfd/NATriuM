@@ -62,7 +62,8 @@ TestResult ConvergenceTestSemiLagrangianAdvectionSmooth ();
 
 TestResult ConvergenceTestSemiLagrangianAdvectionNonsmooth ();
 
-TestResult ConvergenceTestCollisionSchemes ();
+enum class CollisionCase { all, bgk, incompressible, steady, mrt, regularized };
+TestResult ConvergenceTestCollisionSchemes(CollisionCase which = CollisionCase::all);
 
 } /* namespace IntegrationTests */
 
