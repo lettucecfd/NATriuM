@@ -294,8 +294,8 @@ SolverConfiguration::SolverConfiguration() {
 
 }
 
-SolverConfiguration::SolverConfiguration(const std::string& XMLfilename) {
-	SolverConfiguration();
+SolverConfiguration::SolverConfiguration(const std::string& XMLfilename)
+		: SolverConfiguration() {
 	readFromXMLFile(XMLfilename);
 }
 

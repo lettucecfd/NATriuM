@@ -194,6 +194,10 @@ BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_ReadFromFile_test) {
 	config.setCFL(10.0);
 	BOOST_REQUIRE_NO_THROW(config.readFromXMLFile(name1.str()));
 	BOOST_CHECK_CLOSE(config.getCFL(), 0.4, 1e-10);
+	SolverConfiguration from_file(name1.str());
+	BOOST_CHECK_EQUAL(from_file.getStencil(), Stencil_D2Q9);
+	BOOST_CHECK_CLOSE(from_file.getCFL(), config.getCFL(), 1e-10);
+	BOOST_CHECK_THROW(SolverConfiguration{name2.str()}, ConfigurationException);
 	BOOST_CHECK_THROW(config.readFromXMLFile(name2.str() + ".missing"), ConfigurationException);
 	BOOST_CHECK_THROW(config.readFromXMLFile(name2.str()),
 			ConfigurationException);
