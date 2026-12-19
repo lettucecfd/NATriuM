@@ -30,7 +30,9 @@ grep -q 'Test module .* has passed' unit.log || status=1
 grep -q 'All tests passed. No errors detected.' integration.log || status=1
 test -s natrium.html || status=1
 cmake -S /probe -B /build/probe-build -DCMAKE_BUILD_TYPE=Release
-cmake --build /build/probe-build --parallel 2 --target probe advection
+cmake --build /build/probe-build --parallel 2 --target probe advection impulse
+# Measurement only. Numeric acceptance remains with the case 14 solver tests.
+capture impulse /build/probe-build/impulse
 # Use the shipped executable, retaining one top-level status per historical
 # case. Isolate all five collision variants even when one invokes MPI_Abort.
 for id in {15..1}; do

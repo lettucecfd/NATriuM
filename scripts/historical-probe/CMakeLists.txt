@@ -21,3 +21,11 @@ foreach(driver probe isolated advection)
     deal_ii_setup_target(${driver})
     target_link_libraries(${driver} /build/library/libnatrium.a Boost::filesystem Boost::system Boost::program_options)
 endforeach()
+
+# Optional single-rank measurement, independent of the historical CSV.
+if(DEAL_II_PACKAGE_VERSION VERSION_GREATER_EQUAL 9.8)
+    add_executable(impulse EXCLUDE_FROM_ALL impulse.cpp)
+    target_include_directories(impulse PRIVATE /work/src/library)
+    deal_ii_setup_target(impulse)
+    target_link_libraries(impulse /build/library/libnatrium.a Boost::filesystem Boost::system Boost::program_options)
+endif()
