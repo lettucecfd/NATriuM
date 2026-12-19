@@ -209,6 +209,22 @@ BOOST_AUTO_TEST_CASE(CommandLineParser_ApplyToConfiguration_test) {
 	pout << "done." << endl;
 } /* CommandLineParser_ApplyToConfiguration_test */
 
+BOOST_AUTO_TEST_CASE(RetiredCollisionAliases) {
+	for (std::string alias : {"inc", "ss"}) {
+		char program[] = "natrium";
+		char option[] = "--collision";
+		char* args[] = {program, option, alias.data(), nullptr};
+		CommandLineParser parser(3, args);
+		parser.importOptions();
+		SolverConfiguration cfg;
+		BOOST_CHECK_EXCEPTION(parser.applyToSolverConfiguration(cfg), CommandLineParserException,
+				[](const CommandLineParserException& e) {
+					return std::string(e.what()).find("retired") != std::string::npos;
+				});
+		BOOST_CHECK_EQUAL(cfg.getCollisionScheme(), BGK_STANDARD);
+	}
+}
+
 BOOST_AUTO_TEST_CASE(CommandLineParser_MakePositional_test) {
 	pout << "CommandLineParser_MakePositional_test..." << endl;
 

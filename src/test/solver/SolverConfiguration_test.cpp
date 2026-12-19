@@ -73,8 +73,9 @@ BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_CheckSet_test) {
 	BOOST_CHECK_CLOSE(config.getConvergenceThreshold(), 1e-12, 1e-5);
 	config.setBGKSteadyStateGamma(0.1);
 	BOOST_CHECK_CLOSE(config.getBGKSteadyStateGamma(), 0.1, 1e-5);
-	config.setCollisionScheme(BGK_STEADY_STATE);
-	BOOST_CHECK_EQUAL(config.getCollisionScheme(), BGK_STEADY_STATE);
+	BOOST_CHECK_THROW(config.setCollisionScheme(BGK_STEADY_STATE), ConfigurationException);
+	BOOST_CHECK_THROW(config.setCollisionScheme(BGK_INCOMPRESSIBLE), ConfigurationException);
+	BOOST_CHECK_EQUAL(config.getCollisionScheme(), BGK_STANDARD);
 	BOOST_CHECK_EQUAL(config.getForcingScheme(), NO_FORCING);
 	config.setForcingScheme(SHIFTING_VELOCITY);
 	BOOST_CHECK_EQUAL(config.getForcingScheme(), SHIFTING_VELOCITY);
@@ -153,10 +154,9 @@ BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_CheckSet_test) {
 	BOOST_CHECK_EQUAL(config.getEquilibriumScheme(), BGK_EQUILIBRIUM);
 	config.setEquilibriumScheme(ENTROPIC_EQUILIBRIUM);
 	BOOST_CHECK_EQUAL(config.getEquilibriumScheme(), ENTROPIC_EQUILIBRIUM);
-	config.setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM);
-	BOOST_CHECK_EQUAL(config.getEquilibriumScheme(), INCOMPRESSIBLE_EQUILIBRIUM);
-	config.setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM);
-	BOOST_CHECK_EQUAL(config.getEquilibriumScheme(), STEADYSTATE_EQUILIBRIUM);
+	BOOST_CHECK_THROW(config.setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM), ConfigurationException);
+	BOOST_CHECK_THROW(config.setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM), ConfigurationException);
+	BOOST_CHECK_EQUAL(config.getEquilibriumScheme(), ENTROPIC_EQUILIBRIUM);
 
 	/// Failure test
 	pout << " ... failure test ... " << endl;
@@ -172,6 +172,22 @@ BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_CheckSet_test) {
 
 	pout << "done" << endl;
 } /*CFDSolverConfiguration_CheckSet_test*/
+
+BOOST_AUTO_TEST_CASE(RetiredParameterSelections) {
+	for (const std::string field : {"Equilibrium scheme", "Collision scheme"}) {
+		const bool equilibrium = field == "Equilibrium scheme";
+		auto parse = [&](const std::string& value) {
+			SolverConfiguration cfg;
+			std::istringstream input("subsection Collision\nset " + field + " = " + value + "\nend\n");
+			cfg.parse_input(input);
+		};
+		BOOST_CHECK_NO_THROW(parse(equilibrium ? "Quartic equilibrium" : "BGK regularized"));
+		BOOST_CHECK_THROW(parse(equilibrium ? "Steady-state equilibrium" : "BGK steady state"),
+				dealii::ExceptionBase);
+		BOOST_CHECK_THROW(parse(equilibrium ? "Incompressible equilibrium" : "BGK incompressible"),
+				dealii::ExceptionBase);
+	}
+}
 
 BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_ReadFromFile_test) {
 

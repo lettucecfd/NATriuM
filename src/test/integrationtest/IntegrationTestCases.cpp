@@ -1160,46 +1160,32 @@ TestResult ConvergenceTestCollisionSchemes(CollisionCase which) {
 		result.threshold.push_back(0.05 * 1.5 * u_bulk);
 		result.outcome.push_back(solver.getMaxVelocityNorm());
 	}
-	if (which == CollisionCase::all || which == CollisionCase::incompressible) {
-		// BGK Incompressible
-		// =============================================
-		configuration->setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM);
-
-		// make solver object and run simulation
-		boost::shared_ptr<ProblemDescription<2> > poiseuille2D =
-				boost::make_shared<PoiseuilleFlow2D>(viscosity,
-						refinement_level, u_bulk, height, length, is_periodic);
-
-		CFDSolver<2> solver(configuration, poiseuille2D);
-		solver.run();
-
-		result.quantity.push_back("BGK Incompressible");
-		result.expected.push_back(1.5 * u_bulk);
-		result.threshold.push_back(0.05 * 1.5 * u_bulk);
-		result.outcome.push_back(solver.getMaxVelocityNorm());
-	}
-	if (which == CollisionCase::all || which == CollisionCase::steady) {
-		// BGK Steady-state
-		// =============================================
-		configuration->setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM);
-		configuration->setBGKSteadyStateGamma(0.2);
-		configuration->setCFL(0.2);
-
-		// make solver object and run simulation
-		boost::shared_ptr<ProblemDescription<2> > poiseuille2D =
-				boost::make_shared<PoiseuilleFlow2D>(viscosity,
-						refinement_level, u_bulk, height, length, is_periodic);
-
-		CFDSolver<2> solver(configuration, poiseuille2D);
-		solver.run();
-
-		result.quantity.push_back("BGK Steady-State");
-		result.expected.push_back(1.5 * u_bulk);
-		result.threshold.push_back(0.05 * 1.5 * u_bulk);
-		result.outcome.push_back(solver.getMaxVelocityNorm());
-
-		configuration->setCFL(CFL);
-		configuration->setBGKSteadyStateGamma(1.0);
+	// Preserve both historical case IDs as explicit configuration checks.
+	// Exercise the serialized input path used by existing simulations.
+	for (const auto retired : {CollisionCase::incompressible, CollisionCase::steady}) {
+		if (which != CollisionCase::all && which != retired)
+			continue;
+		const std::string name = retired == CollisionCase::steady
+				? "Steady-state equilibrium" : "Incompressible equilibrium";
+		auto load = [](const std::string& value) {
+			SolverConfiguration cfg;
+			std::istringstream xml("<ParameterHandler><Collision><Equilibrium_20scheme><value>"
+					+ value + "</value></Equilibrium_20scheme></Collision></ParameterHandler>");
+			cfg.parse_input_from_xml(xml);
+			return cfg.getEquilibriumScheme();
+		};
+		if (load("Quartic equilibrium") != QUARTIC_EQUILIBRIUM)
+			throw ConfigurationException("XML control did not select the requested equilibrium");
+		bool rejected = false;
+		try {
+			load(name);
+		} catch (const dealii::ExceptionBase&) {
+			rejected = true;
+		}
+		result.quantity.push_back(name + " rejected by XML reader (1 = yes)");
+		result.expected.push_back(1);
+		result.threshold.push_back(0);
+		result.outcome.push_back(rejected ? 1 : 0);
 	}
 	if (which == CollisionCase::all || which == CollisionCase::mrt) {
 		// MRT

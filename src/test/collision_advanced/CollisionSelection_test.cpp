@@ -30,6 +30,20 @@ using namespace natrium;
 
 BOOST_AUTO_TEST_SUITE(CollisionSelection_test_suite)
 
+// Keep the full historical matrix. Retired equilibria must fail before
+// dispatch and must leave the supported selection unchanged.
+static void checkRetiredEquilibria(SolverConfiguration& cfg, CollisionSchemeName scheme) {
+	cfg.setCollisionScheme(scheme);
+	for (auto eq : {INCOMPRESSIBLE_EQUILIBRIUM, STEADYSTATE_EQUILIBRIUM}) {
+		BOOST_CHECK_EXCEPTION(cfg.setEquilibriumScheme(eq), ConfigurationException,
+				[](const ConfigurationException& e) {
+					return std::string(e.what()).find("retired") != std::string::npos;
+				});
+		BOOST_CHECK_EQUAL(cfg.getEquilibriumScheme(), BGK_EQUILIBRIUM);
+		BOOST_CHECK_EQUAL(cfg.getCollisionScheme(), scheme);
+	}
+}
+
 BOOST_AUTO_TEST_CASE(CollisionSelection2D_test) {
 
 	pout << "CollisionSelection2D_test.." << endl;
@@ -66,42 +80,9 @@ BOOST_AUTO_TEST_CASE(CollisionSelection2D_test) {
 	BOOST_CHECK_NO_THROW(
 			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
 					*solver.getStencil(), false));
-	// -----------------
-	cfg->setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM);
-	pout << " - Incompressible Equilibrium" << endl;
-	cfg->setCollisionScheme(BGK_STANDARD);
-	pout << " ---- BGK Standard" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
-	cfg->setCollisionScheme(BGK_REGULARIZED);
-	pout << " ---- BGK Regularized" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
-	cfg->setCollisionScheme(MRT_STANDARD);
-	pout << " ---- MRT Standard" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
-	// -----------------
-	cfg->setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM);
-	pout << " - Steady-state Equilibrium" << endl;
-	cfg->setCollisionScheme(BGK_STANDARD);
-	pout << " ---- BGK Standard" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
-	cfg->setCollisionScheme(BGK_REGULARIZED);
-	pout << " ---- BGK Regularized" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
-	cfg->setCollisionScheme(MRT_STANDARD);
-	pout << " ---- MRT Standard" << endl;
-	BOOST_CHECK_NO_THROW(
-			selectCollision<2>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-					*solver.getStencil(), false));
+	checkRetiredEquilibria(*cfg, BGK_STANDARD);
+	checkRetiredEquilibria(*cfg, BGK_REGULARIZED);
+	checkRetiredEquilibria(*cfg, MRT_STANDARD);
 
 	pout << "done." << endl;
 
@@ -161,53 +142,10 @@ BOOST_AUTO_TEST_CASE(CollisionSelection3D_test) {
 							*solver.getStencil(), false));
 		}
 
-		// ----------
-		cfg->setEquilibriumScheme(INCOMPRESSIBLE_EQUILIBRIUM);
-		pout << " ---- Incompressible Equilibrium" << endl;
-		cfg->setCollisionScheme(BGK_STANDARD);
-		pout << " ------- BGK Standard" << endl;
-		BOOST_CHECK_NO_THROW(
-				selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-						*solver.getStencil(), false));
-		cfg->setCollisionScheme(BGK_REGULARIZED);
-		pout << " ------- BGK Regularized" << endl;
-		BOOST_CHECK_NO_THROW(
-				selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-						*solver.getStencil(), false));
-		if (cfg->getStencil() == Stencil_D3Q19) {
-			cfg->setCollisionScheme(MRT_STANDARD);
-			cfg->setMRTBasis(DHUMIERES_D3Q19);
-			cfg->setMRTRelaxationTimes(RELAX_DHUMIERES_PAPER);
-			pout << " ------- MRT Standard" << endl;
-			BOOST_CHECK_NO_THROW(
-					selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-							*solver.getStencil(), false));
-		}
-
-		// ----------
-		cfg->setEquilibriumScheme(STEADYSTATE_EQUILIBRIUM);
-		pout << " ---- Steady-state Equilibrium" << endl;
-		cfg->setCollisionScheme(BGK_STANDARD);
-		pout << " ------- BGK Standard" << endl;
-		BOOST_CHECK_NO_THROW(
-				selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-						*solver.getStencil(), false));
-		cfg->setCollisionScheme(BGK_REGULARIZED);
-		pout << " ------- BGK Regularized" << endl;
-		BOOST_CHECK_NO_THROW(
-				selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-						*solver.getStencil(), false));
-		if (cfg->getStencil() == Stencil_D3Q19) {
-			cfg->setCollisionScheme(MRT_STANDARD);
-			cfg->setMRTBasis(DHUMIERES_D3Q19);
-			cfg->setMRTRelaxationTimes(RELAX_DHUMIERES_PAPER);
-			pout << " ------- MRT Standard" << endl;
-			BOOST_CHECK_NO_THROW(
-					selectCollision<3>(*cfg, *tgv, f, rho, u, dofs, 1.0, 0.1,
-							*solver.getStencil(), false));
-		}
-
-
+		checkRetiredEquilibria(*cfg, BGK_STANDARD);
+		checkRetiredEquilibria(*cfg, BGK_REGULARIZED);
+		if (cfg->getStencil() == Stencil_D3Q19)
+			checkRetiredEquilibria(*cfg, MRT_STANDARD);
 	}
 	pout << "done." << endl;
 
