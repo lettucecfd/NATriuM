@@ -7,6 +7,67 @@ assertions or numerical limits were met. An expected failure is still
 a failure. Nothing is marked WILL_FAIL, disabled or filtered out of the
 full suite.
 
+## Equilibrium retirement after Mission 3b.3
+
+The original developer chose to retire the steady-state and
+incompressible equilibria. Both lacked active collision dispatch since
+87f43e21. Existing inputs must select a scientifically appropriate model
+explicitly. There is no automatic conversion to standard BGK.
+
+| Input | Retired selections |
+|---|---|
+| Collision / Equilibrium scheme | `Steady-state equilibrium`, `Incompressible equilibrium` |
+| Collision / Collision scheme | `BGK steady state`, `BGK incompressible` |
+| Command line | `--collision ss`, `--collision inc` |
+
+The parameter reader rejects these values. The CLI and C++ setters
+report retirement before solver construction. Enum values stay reserved
+to preserve other IDs. The advanced equilibrium templates and associated
+preconditioning path have been removed. The legacy steady-state gamma
+field remains readable for old files and has no solver effect. The
+thermal heat capacity ratio and ordinary incompressible flow simulations
+are unaffected. The standalone legacy BGK classes retain their direct
+tests and are unavailable via solver configuration.
+
+The 2D and 3D selection tests retain ten active dispatch checks. The
+other twenty requests now check rejection and preservation of the prior
+selection. Cases `14.incompressible` and `14.steady` verify XML rejection
+with a quartic positive control. These results establish configuration
+behavior only. Neither case measures a Poiseuille profile. The separate
+regularized BGK case retains its original velocity criterion.
+
+### Validation at ee230abb
+
+Both modes built all 28 targets with two jobs per build in the pinned
+deal.II 9.8 environment. The largest recorded build peaks were
+3,237,650,432 bytes (unity) and 3,284,447,232 bytes (separate).
+Use the commands under [Running the tests](#running-the-tests).
+
+| Check | d4e987de | After retirement, both modes |
+|---|---:|---:|
+| Unit cases | 155/161 | 159/163 |
+| Individual integration entries | 14/19 | 16/19 |
+| Original integration IDs | 12/15 | 12/15 |
+
+All previous unit passes were retained by name. VmultLimiter and three
+DealIIWrapper unit tests remain red. Integration cases 4, 6 and
+14.regularized still fail. The aggregate reaches case 1 and returns
+status 1. An initial unity aggregate timed out. The complete rerun
+finished under the original 300 s limit. CTest passed 17/21 entries
+in both modes, including MPI shutdown.
+All 138 measurement rows match MIGRATION_9_8.csv byte for
+byte, including the 61 previously documented historical differences.
+
+In each mode all 395 checkpoint comparisons passed and 1,105 snapshots
+matched the thermal reference byte for byte. Two earlier unity runs
+reported a missing diagnostic for invalid iteration and missing info,
+respectively. Both ranks returned the expected rejection and finalized,
+but their output interleaved as `REJECTED REJECTED Thermal restart`.
+A fresh run passed the unchanged diagnostic checks. The log parser
+remains sensitive to MPI output ordering. Both MPI comparison files
+matched the reference, including the known 50/60 nonzero pairs.
+Boundary checks passed with one, two and four ranks.
+
 ## Original inventory and decisions
 
 A denotes a production defect, B an outdated test, C missing setup or
@@ -99,10 +160,10 @@ is exercised by the existing loop.
 
 78c56c7f introduced the equilibrium checks and explicitly reported
 steady-state and regularized forcing problems. 87f43e21 commented out
-the incompressible and steady-state dispatch entries. The configuration
-still exposes these options. There is no evidence that simply enabling
-them restores correct forcing. All 30 original dispatch assertions
-remain active, including the 20 failing requests. Successful dispatch
+the incompressible and steady-state dispatch entries. At d4e987de the
+configuration still exposed these options. There is no evidence that
+simply enabling them restores correct forcing. At that revision 20 of
+30 dispatch assertions failed. Successful dispatch
 alone does not validate forced dynamics.
 
 Case 14 uses D2Q9 and shifting velocity. Each variant has the same
@@ -238,11 +299,6 @@ checks use the same test names and no numerical tolerance.
   isothermal D2Q9 and D3Q19 forcing configurations. For changed D2Q9
   Mach number, claim only the measured density and velocity recovery.
   Do not advertise general thermodynamic or cross-stencil conversion.
-* **Decide which equilibria to support.** Should incompressible and
-  steady-state equilibria be restored for the tested dispatch matrix,
-  or formally retired with explicit configuration rejection? If retained,
-  specify supported stencils, forcing and preconditioning conventions.
-  Do not infer support from the input menu.
 * **Choose a consistent regularized forcing formulation.** Require the
   intended first-moment increment, stress behavior and a converged
   Poiseuille profile before claiming support. The local impulse evidence
@@ -260,7 +316,7 @@ checks use the same test names and no numerical tolerance.
 These decisions remain with the scientific maintainers. The failing
 checks remain visible pending those decisions.
 
-## Final results
+## Mission 3b.3 results before equilibrium retirement
 
 The final code revision is c0f0707a. Both modes built all 28 targets
 using the cached 9.8 Noble amd64 environment in [BUILD.md](BUILD.md),
