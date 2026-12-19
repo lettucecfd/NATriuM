@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <set>
 
 #include "boost/test/unit_test.hpp"
 
@@ -172,6 +173,44 @@ BOOST_AUTO_TEST_CASE(SemiLagrangianBoundaryHandler_addHit_test) {
 	pout << "done." << endl;
 } /* SemiLagrangianBoundaryHandler_addHit_test */
 
+// The Couette domain is the unit square with periodic x and walls at y=0,1.
+// Hits belong to the destination DoF owner. Wall cells may occur on several ranks.
+static void checkCouetteHits(SemiLagrangian<2>& streaming, size_t wall_cells,
+                             size_t expected_hits) {
+	const auto& handler = streaming.getBoundaryHandler();
+	std::map<dealii::types::global_dof_index, dealii::Point<2>> points;
+	streaming.mapDoFsToSupportPoints(points);
+	using Destination = std::pair<size_t, size_t>;
+	std::set<Destination> expected, observed;
+	for (auto i : streaming.getLocallyOwnedDofs()) {
+		for (size_t q = 1; q < streaming.getStencil()->getQ(); ++q) {
+			const double y = points.at(i)[1] - handler.getTimeStep()
+					* streaming.getStencil()->getDirection(q)[1];
+			if (y < 0 || y > 1)
+				expected.emplace(i, q);
+		}
+	}
+
+	std::vector<std::string> cells;
+	for (const auto& cell : handler.getHitList()) {
+		cells.push_back(cell.first->id().to_string());
+		BOOST_CHECK(cell.first->face(2)->at_boundary() || cell.first->face(3)->at_boundary());
+		for (const auto& point : cell.second)
+			for (const auto& hit : point.second) {
+				const auto& dest = hit.getDestination();
+				observed.emplace(dest.index, dest.direction);
+			}
+	}
+	BOOST_CHECK(observed == expected);
+	BOOST_CHECK_EQUAL(handler.n_hits(), expected.size());
+	BOOST_CHECK_EQUAL(handler.n_cells(), cells.size());
+	std::set<std::string> distinct;
+	for (const auto& ids : dealii::Utilities::MPI::all_gather(MPI_COMM_WORLD, cells))
+		distinct.insert(ids.begin(), ids.end());
+	BOOST_CHECK_EQUAL(distinct.size(), wall_cells);
+	BOOST_CHECK_EQUAL(dealii::Utilities::MPI::sum(handler.n_hits(), MPI_COMM_WORLD), expected_hits);
+}
+
 BOOST_AUTO_TEST_CASE(SemiLagrangianBoundaryHandler_DataStructures_test) {
 	pout << "SemiLagrangianBoundaryHandler_DataStructures_test..." << endl;
 
@@ -189,19 +228,11 @@ BOOST_AUTO_TEST_CASE(SemiLagrangianBoundaryHandler_DataStructures_test) {
 
     streaming.reassemble();
 
-	// small time step => only support hits
-	// precondition: all processes have an equal number of cells and boundary cells
-	const size_t expected_n_cells = (pow(2, ref_level) * 2)
-			/ dealii::Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-	BOOST_CHECK_EQUAL(expected_n_cells,
-			streaming.getBoundaryHandler().n_cells());
+	const size_t wall_cells = 2 * (size_t(1) << ref_level);
+	const size_t n_points = 1 * (wall_cells * fe_order + 2);
 	const size_t n_undefined_directions = 3;
-	const size_t n_points = pow(2, ref_level) * 2 * (fe_order) + 2;
-	const size_t expected_n_hits = n_points * n_undefined_directions
-			/ dealii::Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-	BOOST_CHECK_EQUAL(expected_n_hits, streaming.getBoundaryHandler().n_hits());
+	checkCouetteHits(streaming, wall_cells, n_points * n_undefined_directions);
 
-	// TODO: finalize
 	pout << "done." << endl;
 } /* SemiLagrangianBoundaryHandler_DataStructures_test */
 
@@ -223,20 +254,11 @@ BOOST_AUTO_TEST_CASE(SemiLagrangianBoundaryHandler_offSupportHits_test) {
 
     streaming.reassemble();
 
-	// small time step => only support hits
-	// precondition: all processes have an equal number of cells and boundary cells
-	const size_t expected_n_cells = (pow(2, ref_level) * 2)
-			/ dealii::Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-	BOOST_CHECK_EQUAL(expected_n_cells,
-			streaming.getBoundaryHandler().n_cells());
+	const size_t wall_cells = 2 * (size_t(1) << ref_level);
+	const size_t n_points = 2 * (wall_cells * fe_order + 2);
 	const size_t n_undefined_directions = 3;
-	// twice as many points as in the previous test:
-	const size_t n_points = 2 * (pow(2, ref_level) * 2 * (fe_order) + 2);
-	const size_t expected_n_hits = n_points * n_undefined_directions
-			/ dealii::Utilities::MPI::n_mpi_processes(MPI_COMM_WORLD);
-	BOOST_CHECK_EQUAL(expected_n_hits, streaming.getBoundaryHandler().n_hits());
+	checkCouetteHits(streaming, wall_cells, n_points * n_undefined_directions);
 
-	// TODO: finalize
 	pout << "done." << endl;
 } /* SemiLagrangianBoundaryHandler_offSupportHits_test */
 

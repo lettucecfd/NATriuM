@@ -100,6 +100,11 @@ public:
 		m_timeStep = timeStep;
 	}
 
+	/// Local hits grouped by cell and point. Valid until the next assembly.
+	const HitList<dim>& getHitList() const {
+		return m_hitList;
+	}
+
 	size_t n_hits() const {
 		return m_hitList.n_hits();
 	}
