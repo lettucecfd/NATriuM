@@ -28,6 +28,27 @@
 
 namespace natrium {
 
+// deal.II inserts methods into this enum independently of NATriuM.
+static dealii::TimeStepping::runge_kutta_method dealMethod(DealIntegratorName method) {
+	switch (method) {
+	case FORWARD_EULER: return dealii::TimeStepping::FORWARD_EULER;
+	case RK_THIRD_ORDER: return dealii::TimeStepping::RK_THIRD_ORDER;
+	case RK_CLASSIC_FOURTH_ORDER: return dealii::TimeStepping::RK_CLASSIC_FOURTH_ORDER;
+	case BACKWARD_EULER: return dealii::TimeStepping::BACKWARD_EULER;
+	case IMPLICIT_MIDPOINT: return dealii::TimeStepping::IMPLICIT_MIDPOINT;
+	case CRANK_NICOLSON: return dealii::TimeStepping::CRANK_NICOLSON;
+	case SDIRK_TWO_STAGES: return dealii::TimeStepping::SDIRK_TWO_STAGES;
+	case HEUN_EULER: return dealii::TimeStepping::HEUN_EULER;
+	case BOGACKI_SHAMPINE: return dealii::TimeStepping::BOGACKI_SHAMPINE;
+	case DOPRI: return dealii::TimeStepping::DOPRI;
+	case FEHLBERG: return dealii::TimeStepping::FEHLBERG;
+	case CASH_KARP: return dealii::TimeStepping::CASH_KARP;
+	case NONE: break;
+	}
+	throw std::invalid_argument("Unknown Runge-Kutta method");
+}
+
+
 /// TODO: refactor this class;  See class dealii::SolverSelector
 /// Maybe with a new LinearSolver class
 /// Unif
@@ -649,8 +670,7 @@ natrium::DealIIWrapper<MATRIX, VECTOR>::DealIIWrapper(const double timeStepSize,
 	m_solver = linearSolver;
 	assert(rkScheme < 12);
 	assert(NONE != rkScheme);
-	dealii::TimeStepping::runge_kutta_method rk =
-			static_cast<dealii::TimeStepping::runge_kutta_method>((int) rkScheme);
+	const auto rk = dealMethod(rkScheme);
 	if (rkScheme < 3) {
 		m_dealIIRKStepper = boost::make_shared<
 				dealii::TimeStepping::ExplicitRungeKutta<VECTOR> >(rk);
@@ -674,8 +694,7 @@ natrium::DealIIWrapper<MATRIX, VECTOR>::DealIIWrapper(const double timeStepSize,
 	m_solver = linearSolver;
 	assert(rkScheme < 12);
 	assert(NONE != rkScheme);
-	dealii::TimeStepping::runge_kutta_method rk =
-			static_cast<dealii::TimeStepping::runge_kutta_method>((int) rkScheme);
+	const auto rk = dealMethod(rkScheme);
 	m_dealIIRKEmbedded = boost::make_shared<
 			dealii::TimeStepping::EmbeddedExplicitRungeKutta<VECTOR> >(rk,
 			coarsen_param, refine_param, min_delta, max_delta, refine_tol,
