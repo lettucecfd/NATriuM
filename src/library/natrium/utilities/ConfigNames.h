@@ -46,10 +46,9 @@ enum AdvectionSchemeName {
 enum CollisionSchemeName {
 	BGK_STANDARD, // Standard BGK collision Collision for the distribution function as defined in MinLee2011
 	BGK_STANDARD_TRANSFORMED, // BGK collisions with transformed distributions, as used in Palabos
-	BGK_STEADY_STATE, // Steady state preconditioning by Guo et al. (2004)
-	// BGK_STEADY_STATE is   D E P R E C A T E D .    Use STEADYSTATE_EQUILIBRIUM to get the same behavior.
+	BGK_STEADY_STATE, // Retired. Reserve the value for explicit configuration errors.
 	BGK_MULTIPHASE,
-	BGK_INCOMPRESSIBLE, // BGK collision for incompressible Navier Stokes equations by He & Luo (1997)
+	BGK_INCOMPRESSIBLE, // Retired. Preserve subsequent IDs.
 	MRT_STANDARD, // Multiple Relaxation Time scheme by d'Humières (1992)
 	MRT_ENTROPIC, // Optimized Multiple Relaxation Time scheme by A.Kraemer (2016)
 	ENTROPIC_STABILIZED, // Optimized Multiple Relaxation Time scheme by A.Kraemer (2016)
@@ -63,8 +62,8 @@ enum CollisionSchemeName {
 enum EquilibriumSchemeName {
 	BGK_EQUILIBRIUM,
 	QUARTIC_EQUILIBRIUM,
-	INCOMPRESSIBLE_EQUILIBRIUM,
-	STEADYSTATE_EQUILIBRIUM,
+	INCOMPRESSIBLE_EQUILIBRIUM, // Retired. Reject legacy callers without renumbering.
+	STEADYSTATE_EQUILIBRIUM,   // Retired.
 	ENTROPIC_EQUILIBRIUM
 };
 

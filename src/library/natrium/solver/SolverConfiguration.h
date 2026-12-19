@@ -320,11 +320,11 @@ public:
 		} else if ("BGK standard transformed" == collisionScheme) {
 			return BGK_STANDARD_TRANSFORMED;
 		} else if ("BGK steady state" == collisionScheme) {
-			return BGK_STEADY_STATE;
+			throw ConfigurationException("Steady-state equilibrium has been retired. Choose a supported model explicitly.");
 		} else if ("BGK multiphase" == collisionScheme) {
 			return BGK_MULTIPHASE;
 		} else if ("BGK incompressible" == collisionScheme) {
-			return BGK_INCOMPRESSIBLE;
+			throw ConfigurationException("Incompressible equilibrium has been retired. Choose a supported model explicitly.");
 		} else if ("BGK regularized" == collisionScheme) {
 			return BGK_REGULARIZED;
 		} else if ("MRT standard" == collisionScheme) {
@@ -361,18 +361,16 @@ public:
 			set("Collision scheme", "BGK standard transformed");
 			break;
 		}
-		case BGK_STEADY_STATE: {
-			set("Collision scheme", "BGK steady state");
-			break;
-		}
+		case BGK_STEADY_STATE:
+			leave_subsection();
+			throw ConfigurationException("Steady-state equilibrium has been retired. Choose a supported model explicitly.");
 		case BGK_MULTIPHASE: {
 			set("Collision scheme", "BGK multiphase");
 			break;
 		}
-		case BGK_INCOMPRESSIBLE: {
-			set("Collision scheme", "BGK incompressible");
-			break;
-		}
+		case BGK_INCOMPRESSIBLE:
+			leave_subsection();
+			throw ConfigurationException("Incompressible equilibrium has been retired. Choose a supported model explicitly.");
 		case BGK_REGULARIZED: {
 			set("Collision scheme", "BGK regularized");
 			break;
@@ -515,11 +513,11 @@ public:
 		if ("BGK equilibrium" == equilibriumScheme) {
 			return BGK_EQUILIBRIUM;
 		} else if ("Incompressible equilibrium" == equilibriumScheme) {
-			return INCOMPRESSIBLE_EQUILIBRIUM;
+			throw ConfigurationException("Incompressible equilibrium has been retired. Choose a supported model explicitly.");
         } else if ("Quartic equilibrium" == equilibriumScheme) {
             return QUARTIC_EQUILIBRIUM;
 		} else if ("Steady-state equilibrium" == equilibriumScheme) {
-			return STEADYSTATE_EQUILIBRIUM;
+			throw ConfigurationException("Steady-state equilibrium has been retired. Choose a supported model explicitly.");
 		} else if ("Entropic equilibrium" == equilibriumScheme) {
 			return ENTROPIC_EQUILIBRIUM;
 		} else {
@@ -542,14 +540,12 @@ public:
             set("Equilibrium scheme", "Quartic equilibrium");
             break;
         }
-		case INCOMPRESSIBLE_EQUILIBRIUM: {
-			set("Equilibrium scheme", "Incompressible equilibrium");
-			break;
-		}
-		case STEADYSTATE_EQUILIBRIUM: {
-			set("Equilibrium scheme", "Steady-state equilibrium");
-			break;
-		}
+		case INCOMPRESSIBLE_EQUILIBRIUM:
+			leave_subsection();
+			throw ConfigurationException("Incompressible equilibrium has been retired. Choose a supported model explicitly.");
+		case STEADYSTATE_EQUILIBRIUM:
+			leave_subsection();
+			throw ConfigurationException("Steady-state equilibrium has been retired. Choose a supported model explicitly.");
 		case ENTROPIC_EQUILIBRIUM: {
 			set("Equilibrium scheme", "Entropic equilibrium");
 			break;

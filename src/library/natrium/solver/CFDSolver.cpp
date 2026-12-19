@@ -45,8 +45,6 @@
 #include "../collision_advanced/CollisionSelection.h"
 #include "../collision/BGKStandard.h"
 #include "../collision/BGKStandardTransformed.h"
-#include "../collision/BGKSteadyState.h"
-#include "../collision/BGKIncompressible.h"
 #include "../collision/MRTStandard.h"
 #include "../collision/MRTEntropic.h"
 #include "../collision/KBCStandard.h"
@@ -261,7 +259,6 @@ CFDSolver<dim>::CFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
 
 /// Calculate relaxation parameter and build collision model
 	double tau = 0.0;
-	double gamma = -1.0;
 	double G = -5;
 
 	if (BGK_STANDARD == configuration->getCollisionScheme()) {
@@ -269,13 +266,6 @@ CFDSolver<dim>::CFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
 				m_problemDescription->getViscosity(), delta_t, *m_stencil);
 		m_collisionModel = boost::make_shared<BGKStandard>(tau, delta_t,
 				m_stencil);
-	} else if (BGK_STEADY_STATE == configuration->getCollisionScheme()) {
-		gamma = configuration->getBGKSteadyStateGamma();
-		tau = BGKSteadyState::calculateRelaxationParameter(
-				m_problemDescription->getViscosity(), delta_t, *m_stencil,
-				gamma);
-		m_collisionModel = boost::make_shared<BGKSteadyState>(tau, delta_t,
-				m_stencil, gamma);
 	} else if (BGK_STANDARD_TRANSFORMED
 			== configuration->getCollisionScheme()) {
 		tau = BGKStandardTransformed::calculateRelaxationParameter(
@@ -301,11 +291,6 @@ CFDSolver<dim>::CFDSolver(boost::shared_ptr<SolverConfiguration> configuration,
 						m_stencil, pp_para);
 		coll_tmp->setAdvectionOperator(m_advectionOperator);
 		m_collisionModel = coll_tmp;
-	} else if (BGK_INCOMPRESSIBLE == configuration->getCollisionScheme()) {
-		tau = BGKIncompressible::calculateRelaxationParameter(
-				m_problemDescription->getViscosity(), delta_t, *m_stencil);
-		m_collisionModel = boost::make_shared<BGKIncompressible>(tau, delta_t,
-				m_stencil);
 	} else if (MRT_STANDARD == configuration->getCollisionScheme()) {
 		tau = MRTStandard::calculateRelaxationParameter(
 				m_problemDescription->getViscosity(), delta_t, *m_stencil);

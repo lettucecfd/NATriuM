@@ -28,8 +28,8 @@ CommandLineParser::CommandLineParser(int argc, char** argv) :
 	setArgument<string>("streaming",
 			"advection scheme (sedg (discontinuous Galerkin) or sl (semi-Lagrange))");
 	setArgument<string>("collision",
-			"collision scheme (bgk, bgkt (transformed), inc (incompressible), pp (pseudo-potential)"
-					", ss (steady state), mrt, kbcs (KBC standard), kbcc (KBC central), reg (regularized by Latt)"
+			"collision scheme (bgk, bgkt (transformed), pp (pseudo-potential)"
+					", mrt, kbcs (KBC standard), kbcc (KBC central), reg (regularized by Latt)"
 					", am4 (multistep Adams-Moulton 4), bdf2 (multistep BDF2), est (entropic stablized)");
 	setArgument<string>("integrator",
 			"time integrator in sedg streaming ["
@@ -41,7 +41,7 @@ CommandLineParser::CommandLineParser(int argc, char** argv) :
 			"select integrator by id, see help message for --integrator");
 	setArgument<double>("scaling", "scaling of discrete particle velocities");
     setArgument<string>("equilibrium",
-                        "switch the equilibrium being used"
+                        "equilibrium scheme: "
                         "bgk (2nd order equilibrium), quartic");
 	setArgument<string>("regularization",
 			"regularization of high-order moments [no (no regularization), pem (pseudo-entropy maximization), "
@@ -172,12 +172,10 @@ void CommandLineParser::applyToSolverConfiguration(SolverConfiguration& cfg) {
 			cfg.setCollisionScheme(BGK_STANDARD);
 		else if (collision == "bgkt")
 			cfg.setCollisionScheme(BGK_STANDARD_TRANSFORMED);
-		else if (collision == "inc")
-			cfg.setCollisionScheme(BGK_INCOMPRESSIBLE);
+		else if (collision == "inc" || collision == "ss")
+			throw CommandLineParserException("--collision " + collision + " has been retired. Choose a supported model explicitly.");
 		else if (collision == "pp")
 			cfg.setCollisionScheme(BGK_MULTIPHASE);
-		else if (collision == "ss")
-			cfg.setCollisionScheme(BGK_STEADY_STATE);
 		else if (collision == "mrt")
 			cfg.setCollisionScheme(MRT_STANDARD);
 		else if (collision == "kbcs")

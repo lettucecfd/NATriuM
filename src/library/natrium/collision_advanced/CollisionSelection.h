@@ -90,15 +90,6 @@ inline void selectCollision<2>(SolverConfiguration& configuration,
     DEFINE_POSSIBLE_COLLISION(2,19, Stencil_D2Q19H, BGK_STANDARD, QUARTIC_EQUILIBRIUM, BGKCollision, QuarticEquilibrium);
     DEFINE_POSSIBLE_COLLISION(2,19, Stencil_D2Q19V, BGK_STANDARD, QUARTIC_EQUILIBRIUM, BGKCollision, QuarticEquilibrium);
 
-
-    //DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, BGK_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, BGKCollision, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, BGK_REGULARIZED, INCOMPRESSIBLE_EQUILIBRIUM, Regularized, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, MRT_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, MultipleRelaxationTime, IncompressibleEquilibrium);
-
-	//DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, BGK_STANDARD, STEADYSTATE_EQUILIBRIUM, BGKCollision, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, BGK_REGULARIZED, STEADYSTATE_EQUILIBRIUM, Regularized, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(2,9, Stencil_D2Q9, MRT_STANDARD, STEADYSTATE_EQUILIBRIUM, MultipleRelaxationTime, SteadyStateEquilibrium);
-
 	if (not has_collided) {
 		throw CollisionException(
 				"Severe error: Collision model not implemented yet -- cf. CollisionSelection.h");
@@ -202,27 +193,10 @@ inline void selectCollision<3>(SolverConfiguration& configuration,
     DEFINE_POSSIBLE_COLLISION(3,77, Stencil_D3Q77, BGK_STANDARD, QUARTIC_EQUILIBRIUM, BGKCollision, BGKEquilibrium);
 
 
-    //DEFINE_POSSIBLE_COLLISION(3,27, Stencil_RD3Q27, BGK_STANDARD, BGK_EQUILIBRIUM, BGKCollision, IncompressibleEquilibrium);
 	// ---------
-	//DEFINE_POSSIBLE_COLLISION(3,15, Stencil_D3Q15, BGK_STANDARD, STEADYSTATE_EQUILIBRIUM, BGKCollision, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,15, Stencil_D3Q15, BGK_REGULARIZED, STEADYSTATE_EQUILIBRIUM, Regularized, SteadyStateEquilibrium);
 
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, BGK_STANDARD, STEADYSTATE_EQUILIBRIUM, BGKCollision, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, BGK_REGULARIZED, STEADYSTATE_EQUILIBRIUM, Regularized, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, MRT_STANDARD, STEADYSTATE_EQUILIBRIUM, MultipleRelaxationTime, SteadyStateEquilibrium);
 
-	//DEFINE_POSSIBLE_COLLISION(3,27, Stencil_D3Q27, BGK_STANDARD, STEADYSTATE_EQUILIBRIUM, BGKCollision, SteadyStateEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,27, Stencil_D3Q27, BGK_REGULARIZED, STEADYSTATE_EQUILIBRIUM, Regularized, SteadyStateEquilibrium);
 	// -------------
-	//DEFINE_POSSIBLE_COLLISION(3,15, Stencil_D3Q15, BGK_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, BGKCollision, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,15, Stencil_D3Q15, BGK_REGULARIZED, INCOMPRESSIBLE_EQUILIBRIUM, Regularized, IncompressibleEquilibrium);
-
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, BGK_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, BGKCollision, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, BGK_REGULARIZED, INCOMPRESSIBLE_EQUILIBRIUM, Regularized, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,19, Stencil_D3Q19, MRT_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, MultipleRelaxationTime, IncompressibleEquilibrium);
-
-	//DEFINE_POSSIBLE_COLLISION(3,27, Stencil_D3Q27, BGK_STANDARD, INCOMPRESSIBLE_EQUILIBRIUM, BGKCollision, IncompressibleEquilibrium);
-	//DEFINE_POSSIBLE_COLLISION(3,27, Stencil_D3Q27, BGK_REGULARIZED, INCOMPRESSIBLE_EQUILIBRIUM, Regularized, IncompressibleEquilibrium);
 
 	if (not has_collided) {
 		throw CollisionException(
@@ -251,8 +225,6 @@ inline void selectCollision<3>(SolverConfiguration& configuration,
         DEFINE_POSSIBLE_COMPRESSIBLE_COLLISION(3,45, Stencil_D3Q45, BGK_STANDARD, QUARTIC_EQUILIBRIUM, BGKCollision, QuarticEquilibrium);
 
         DEFINE_POSSIBLE_COMPRESSIBLE_COLLISION(3,77, Stencil_D3Q77, BGK_STANDARD, QUARTIC_EQUILIBRIUM, BGKCollision, QuarticEquilibrium);
-
-
 
         if (not has_collided) {
             throw CollisionException(

@@ -125,7 +125,7 @@ SolverConfiguration::SolverConfiguration() {
 	{
 		declare_entry("Collision scheme", "BGK standard",
 				dealii::Patterns::Selection(
-						"BGK standard|BGK steady state|BGK standard transformed|BGK multiphase|BGK incompressible|BGK regularized|MRT standard|MRT entropic|Entropic stabilized|KBC standard|KBC central|BGK multi am4|BGK multi bdf2"),
+						"BGK standard|BGK standard transformed|BGK multiphase|BGK regularized|MRT standard|MRT entropic|Entropic stabilized|KBC standard|KBC central|BGK multi am4|BGK multi bdf2"),
 				"The collision step models velocity changes due to particle collisions (local at each node) by a relaxation towards "
 						"thermodynamic equilibrium. There are several approaches, e.g. the single-relaxation time Bhatnagar-Groß-Krook (BGK) model. "
 						"The standard");
@@ -141,16 +141,14 @@ SolverConfiguration::SolverConfiguration() {
 				"Relaxation scheme (choice of the higher-order relaxation parameters). Default: full relaxation to equilibrium");
 
 		declare_entry("Equilibrium scheme", "BGK equilibrium",
-				dealii::Patterns::Selection("BGK equilibrium|Quartic equilibrium|Incompressible equilibrium|Steady-state equilibrium|Entropic equilibrium"),
+				dealii::Patterns::Selection("BGK equilibrium|Quartic equilibrium|Entropic equilibrium"),
 				"Defines the equilibrium for the collision.");
 
 		enter_subsection("BGK parameters");
 		{
 			declare_entry("Steady state gamma", "1",
 					dealii::Patterns::Double(0, 1 + 1e-50),
-					"The parameter of the steady state preconditioner. For gamma = 1, the scheme is equivalent to the standard BGK"
-							"For gamma -> 0, the convergence to steady states is speed up and the effective Mach number is lowered, which"
-							"gives nearly incompressible results.");
+					"Legacy field for reading older parameter files. The steady-state equilibrium is retired.");
 			declare_entry("Pseudopotential type", "ShanChen",
 					dealii::Patterns::Selection(
 							"ShanChen|Sukop|CarnahanStarling"),
