@@ -169,6 +169,8 @@ AdvectionResult oneTest(size_t refinementLevel, size_t fe_order, double deltaT,
 	}
 	AdvectionOperator<2> & streaming = *s;
 	streaming.setupDoFs();
+	if (semi_lagrangian)
+		streaming.setDeltaT(deltaT); // Build the characteristic-dependent sparsity pattern.
 	streaming.reassemble();
 	const distributed_sparse_block_matrix& matrices =
 			streaming.getSystemMatrix();
