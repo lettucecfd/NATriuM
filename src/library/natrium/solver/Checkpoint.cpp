@@ -77,9 +77,9 @@ void Checkpoint<dim>::write(const Mesh<dim>& mesh, DistributionFunctions& f,
 		// time
 		const auto precision = outfile.precision();
 		outfile << std::setprecision(std::numeric_limits<double>::max_digits10)
-		        << status.time << std::setprecision(precision) << endl;
+		        << status.time << endl;
 		// stencil scaling
-		outfile << status.stencilScaling << endl;
+		outfile << status.stencilScaling << std::setprecision(precision) << endl;
 		outfile << status.feOrder << endl;
 		if (!status.thermalMetadata.empty())
 			outfile << status.thermalMetadata << endl;
@@ -294,13 +294,18 @@ void Checkpoint<dim>::load(DistributionFunctions& f,
 
 	}
 
-	// TODO Enable transfer to new scaling
-	LOG(DETAILED) << "Transfer to new scaling (not implemented)" << endl;
-	// transfer to current stencil scaling, if required
-	boost::shared_ptr<Stencil> old_stencil = CFDSolverUtilities::make_stencil(
-			new_stencil->getD(), new_stencil->getQ(), status.stencilScaling);
-	//f.transferFromOtherScaling(*old_stencil, *new_stencil,
-    //dof_handler.locally_owned_dofs());
+	// Older status files used default precision for scaling. Do not transform
+	// an unchanged lattice because of the old text rounding.
+	std::stringstream legacy;
+	legacy << new_stencil->getScaling();
+	double rounded = 0;
+	legacy >> rounded;
+	if (new_stencil->getStencilType() == Stencil_D2Q9 &&
+			status.stencilScaling != new_stencil->getScaling() && status.stencilScaling != rounded) {
+		const auto old_stencil = CFDSolverUtilities::make_stencil(
+				new_stencil->getD(), new_stencil->getQ(), status.stencilScaling);
+		f.transferFromOtherScaling(*old_stencil, *new_stencil, dof_handler.locally_owned_dofs());
+	}
 	f.compress(dealii::VectorOperation::insert);
     f.updateGhosted();
 	LOG(DETAILED) << "Restart successful" << endl;
