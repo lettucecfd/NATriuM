@@ -30,6 +30,7 @@
 #include "natrium/benchmarks/CouetteFlow3D.h"
 #include "natrium/benchmarks/PoiseuilleFlow2D.h"
 #include "natrium/benchmarks/PoiseuilleFlow3D.h"
+#include "natrium/boundaries/VelocityNeqBounceBack.h"
 
 #include "natrium/benchmarks/AdvectionBenchmark.h"
 
@@ -852,6 +853,16 @@ TestResult ConvergenceTestForcingSchemes3D() {
 					boost::make_shared<PoiseuilleFlow3D>(viscosity,
 							refinement_level, u_bulk, height, width, length,
 							is_periodic);
+
+			// This is the isothermal SEDG forcing test. The shared benchmark
+			// now uses thermal walls. Reuse its already registered periodic pairs.
+			auto walls = boost::make_shared<BoundaryCollection<3>>();
+			walls->addBoundary(poiseuille3D->getBoundaries()->getPeriodicBoundary(0));
+			walls->addBoundary(poiseuille3D->getBoundaries()->getPeriodicBoundary(2));
+			const dealii::Vector<double> stationary(3);
+			walls->addBoundary(boost::make_shared<VelocityNeqBounceBack<3>>(4, stationary));
+			walls->addBoundary(boost::make_shared<VelocityNeqBounceBack<3>>(5, stationary));
+			poiseuille3D->setBoundaries(walls);
 
 			CFDSolver<3> solver(configuration, poiseuille3D);
 			solver.run();
