@@ -1,3 +1,31 @@
+# NATriuM modernization
+
+## Mission 3 closeout
+
+Mission 3 closes at the validated development baseline documented in
+[test recovery](docs/TEST_RECOVERY.md). The last source change was
+ee230abb. This branch is suitable for continued development with the
+limitations below. A tagged release and automated CI remain deferred.
+
+* Both unity and separate builds compiled 28 targets. Both retained all
+  138 reference measurements and passed 159/163 unit cases and 16/19
+  integration entries. The full test commands still return failure.
+* The limiter is inactive. The deal.II time-stepping wrapper lacks a
+  working step implementation. Regularized BGK fails the forced
+  Poiseuille test. Avoid relying on these paths for scientific results.
+* Steady-state and incompressible equilibrium selections are retired.
+  Their tests now verify input rejection. Ordinary incompressible flow
+  remains supported with the validated configurations.
+* MPI shutdown passed and each build passed 395 checkpoint comparisons.
+  The MPI diagnostic checks can be sensitive to interleaved output.
+  Cross-rank differences and restart limitations are documented below.
+
+See [build and test commands](docs/BUILD.md),
+[runtime correctness](docs/RUNTIME_CORRECTNESS.md),
+[MPI and checkpoint validation](docs/MPI_CHECKPOINT_VALIDATION.md)
+and [thermal recovery](docs/THERMAL_CHECKPOINT_RECOVERY.md).
+D2Q777 remains excluded. Performance work is deferred.
+
 # Mission 1 technical report
 
 ## Scope and history
