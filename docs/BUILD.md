@@ -11,7 +11,7 @@ scripts/podman-build
 scripts/podman-build --target tests
 ```
 
-The tests target first builds the unit and integration programs. Compilation must succeed before tests can run. Check Testing/Temporary/LastTest.log and test/natrium.html in the build tree. Look for both the final success message and the measured quantities. CTest recognizes the existing misspelled failure message.
+The tests target builds the unit and integration programs and the MPI shutdown test. CTest runs integration cases in separate processes, including each of the five collision variants. Check `Testing/Temporary/LastTest.log` and `test/integration-<id>/natrium.html` in the build tree. An abort may leave a partial report. Use the process output for diagnostics. See [test recovery](TEST_RECOVERY.md) for known failures and commands for a single case.
 
 For a diagnostic run, keep going across independent failures using GNU Make. Pipefail preserves build status when saving logs.
 
