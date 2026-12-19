@@ -190,14 +190,11 @@ BOOST_AUTO_TEST_CASE(CFDSolverConfiguration_ReadFromFile_test) {
 	name2 << getenv("NATRIUM_DIR");
 	name2 << "/src/test/solver/invalid_parameters.xml";
 
-	try {
-		config.readFromXMLFile(name1.str());
-	} catch (std::exception& e) {
-		pout << e.what()
-				<< "  Error! ARE YOU SURE THAT src/preprocessing/NATriuM_parameters.xml is up to date? "
-						"Try to replace it by results/NATriuM_parameters.xml"
-				<< endl;
-	}
+	// Verify that the valid fixture actually sets a value different from the current one.
+	config.setCFL(10.0);
+	BOOST_REQUIRE_NO_THROW(config.readFromXMLFile(name1.str()));
+	BOOST_CHECK_CLOSE(config.getCFL(), 0.4, 1e-10);
+	BOOST_CHECK_THROW(config.readFromXMLFile(name2.str() + ".missing"), ConfigurationException);
 	BOOST_CHECK_THROW(config.readFromXMLFile(name2.str()),
 			ConfigurationException);
 

@@ -316,7 +316,13 @@ void SolverConfiguration::readFromXMLFile(const std::string & filename) {
 
 	// create stream
 	std::ifstream xmlFile(filename);
-	ParameterHandler::parse_input_from_xml(xmlFile);
+	if (!xmlFile)
+		throw ConfigurationException("Cannot open XML configuration " + filename);
+	try {
+		ParameterHandler::parse_input_from_xml(xmlFile);
+	} catch (const std::exception &error) {
+		throw ConfigurationException("Cannot parse XML configuration " + filename + ": " + error.what());
+	}
 
 } /* readFromXMLFile */
 
