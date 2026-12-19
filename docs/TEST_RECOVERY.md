@@ -260,7 +260,7 @@ checks use the same test names and no numerical tolerance.
 These decisions remain with the scientific maintainers. The failing
 checks remain visible pending those decisions.
 
-## Results and handoff
+## Final results
 
 The final code revision is c0f0707a. Both modes built all 28 targets
 using the cached 9.8 Noble amd64 environment in [BUILD.md](BUILD.md),
@@ -291,22 +291,13 @@ eaeb1fad byte for byte. The two original MPI comparison files matched
 exactly in each mode, including 50/60 nonzero pairs. Boundary checks
 passed at all three rank counts.
 
-Both first full regression runs reproduced the 138-row migration CSV
-byte for byte, including the 61 historical differences. These runs
-preceded the XML constructor fix and boundary test update. The final
-repeat was still running when the session was wrapped up. Its unit
-results are verified above. Do not claim a final-revision 138-row
-comparison until both repeats finish. In this checkout inspect
-`bin/m3b3/final-{ON,OFF}.validation` for completion through advection,
-then run the following without rebuilding.
+Both final runs at c0f0707a completed through the advection probe.
+All seven instrumented integration cases passed in both modes. The
+two full-precision 138-row comparisons matched each other and
+[MIGRATION_9_8.csv](MIGRATION_9_8.csv) byte for byte. The 61 nonzero
+differences from deal.II 9.3 were already present in the 9.8 baseline.
+No new numerical discrepancy was observed in these measurements.
 
-```bash
-for mode in OFF ON; do
-    p="bin/m3b3/final-$mode"
-    run=$(sed -n 's/^Results in //p' "$p.validation")
-    cat "$run/status.txt" "$run/cases.txt" "$run/impulse.log"
-    grep -qx 'advection 0' "$run/status.txt" || continue
-    python3 scripts/compare-baseline.py "$run" > "$p.csv" &&
-        cmp docs/MIGRATION_9_8.csv "$p.csv"
-done
-```
+The validation scripts returned 1 because the unresolved unit and
+integration failures remain active. Both baseline comparisons returned 0.
+The outstanding decisions are listed above under recommended scope.
